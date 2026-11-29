@@ -479,7 +479,7 @@
     <div class="about-us">
       <strong>About Us:</strong> ChatByKarnav is made by <strong>Karnav Gandhi</strong> and is an iMessage copy built for fast, simple, and private messaging.
     </div>
-    <button type="button" id="welcome-continue" class="btn primary" style="width: 100%;">
+    <button type="button" id="welcome-continue" class="btn primary" style="width: 100%;" onclick="document.getElementById('welcome-screen').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('auth-email')?.focus();">
       Agree and continue
     </button>
     <button type="button" id="welcome-beta-apply" class="btn secondary" style="width: 100%; margin-top: 10px;">Apply for Beta Access</button>
