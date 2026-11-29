@@ -1800,12 +1800,12 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
           setStatus('auth-status', 'Username must be 3–20 characters and use only letters, numbers, dots or underscores.', true);
           $('child-username').focus(); return;
         }
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(parentEmail)) {
+        if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(parentEmail)) {
           setStatus('auth-status', 'Enter a valid parent or guardian email address.', true);
           $('child-parent-email').focus(); return;
         }
       } else if (currentAuthMode === 'signup') {
-        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
           setStatus('auth-status', 'Please enter a valid email address.', true); return;
         }
       } else if (!email.includes('@')) {
@@ -2062,8 +2062,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       if (outcome === 'accepted') { showToast('App installed!'); $('install-modal').classList.add('hidden'); }
       deferredPrompt = null; $('native-install-btn').classList.add('hidden');
     });
-
-    $('welcome-continue').addEventListener('click', () => { $('welcome-screen').classList.add('hidden'); $('login').classList.remove('hidden'); $('auth-email')?.focus(); });
 
     // Beta applications use the existing authenticated beta-api; KNet identity service remains unchanged.
     const betaModal = document.createElement('div');
