@@ -507,7 +507,7 @@
       <a href="./copyright.html">Copyright</a>
       <a href="./accessibility.html">Accessibility</a>
     </nav>
-    <button type="button" id="welcome-continue" class="btn primary" style="width: 100%;">
+    <button type="button" id="welcome-continue" class="btn primary" style="width: 100%;" onclick="document.getElementById('welcome-screen').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('auth-email')?.focus();">
       Agree and continue
     </button>
     <button type="button" id="welcome-beta-apply" class="btn secondary" style="width: 100%; margin-top: 10px;">Apply for Beta Access</button>
