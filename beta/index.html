@@ -1915,6 +1915,21 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     }
 
     async function signedIn(userSession) {
+      const isSyntheticChild = String(userSession?.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid');
+      if (isSyntheticChild) {
+        try {
+          await requestBetaApi({ action: 'child.verify' });
+        } catch (verificationError) {
+          try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
+          user = null;
+          $('welcome-screen').classList.add('hidden');
+          $('login').classList.remove('hidden');
+          $('app').classList.add('hidden');
+          if (unsubRealtime) { unsubRealtime(); unsubRealtime = null; }
+          setStatus('auth-status', verificationError.message || 'This child account is not registered.', true);
+          return;
+        }
+      }
       user = userSession;
       if (user && !user.emailVerification && !String(user.email || '').endsWith('@child.chatbykarnav.invalid')) {
         try {
