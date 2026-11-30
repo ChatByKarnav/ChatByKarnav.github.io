@@ -666,14 +666,6 @@
           <div id="beta-access-status" class="auth-status" role="status" aria-live="polite">Check your beta application status here.</div>
         </div>
 
-        <div class="form-card hidden" id="child-parent-verification-card">
-          <h3 style="margin-top:0;">Parent / guardian email</h3>
-          <p class="muted">A verification code was sent to the registered parent or guardian email. Enter it here to verify the recovery contact.</p>
-          <label class="field">Six-digit verification code <input id="child-parent-verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
-          <div class="profile-actions"><button type="button" class="btn primary" id="child-parent-verify-btn">Verify email</button><button type="button" class="btn secondary" id="child-parent-resend-btn">Resend code</button></div>
-          <div id="child-parent-verification-status" class="auth-status" role="status" aria-live="polite"></div>
-        </div>
-
         <div class="form-card">
           <h3 style="margin-top:0;">Account settings</h3>
           <label class="field" style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;">
@@ -1835,12 +1827,12 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
 
       try {
         if (childSignup) {
-          const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
+          await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
           const childEmail = await childLoginEmail(username);
           await awAccount.createEmailPasswordSession({ email: childEmail, password });
           const sessionUser = await awAccount.get();
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
-          setStatus('auth-status', childCreation.emailSent ? 'Child account created. A verification code has been sent to the parent or guardian email. You can enter it under Profile → Parent / guardian email.' : 'Child account created, but the verification email could not be sent. Sign in and use Resend code under Profile → Parent / guardian email.');
+          setStatus('auth-status', 'Child account created. Keep the username and password safe; the parent email is saved as its recovery contact.');
           await signedIn(sessionUser);
           return;
         }
@@ -1850,7 +1842,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
           await awAccount.createEmailPasswordSession({ email, password });
           const wantsEmailUpdates = $('email-updates-optin').checked;
           await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } });
-          try { await requestBetaApi({ action: 'account.created' }); } catch (emailError) { console.warn('Account confirmation email could not be sent:', emailError); }
           await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar });
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
           await awAccount.deleteSession({ sessionId: 'current' });
@@ -1863,7 +1854,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
 
         await awAccount.createEmailPasswordSession({ email, password });
         const sessionUser = await awAccount.get();
-        try { await requestBetaApi({ action: 'security.new-signin' }); } catch (alertError) { console.warn('New sign-in security alert could not be sent:', alertError); }
         const isChildAccount = String(sessionUser.email || '').endsWith('@child.chatbykarnav.invalid');
         if (!sessionUser.emailVerification && !isChildAccount) {
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
@@ -1926,11 +1916,9 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
 
     async function signedIn(userSession) {
       const isSyntheticChild = String(userSession?.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid');
-      let childParentVerified = true;
       if (isSyntheticChild) {
         try {
-          const childStatus = await requestBetaApi({ action: 'child.verify' });
-          childParentVerified = childStatus.parentVerified === true;
+          await requestBetaApi({ action: 'child.verify' });
         } catch (verificationError) {
           try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
           user = null;
@@ -1999,11 +1987,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         const emailPrefs = await awAccount.getPrefs();
         $('profile-email-updates').checked = emailPrefs.emailUpdates === true;
       } catch (_) { $('profile-email-updates').checked = false; }
-      const parentCard = $('child-parent-verification-card');
-      if (parentCard) {
-        parentCard.classList.toggle('hidden', !isSyntheticChild || childParentVerified);
-        setStatus('child-parent-verification-status', childParentVerified ? 'Parent or guardian email verified.' : 'Parent or guardian email is not verified yet.');
-      }
       $('display-name').value = profile.name;
       $('profile-memoji').value = profile.avatar;
       $('self-name').textContent = profile.name;
@@ -2260,49 +2243,13 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     $('auth-form').addEventListener('submit', handleAuthSubmit);
 
     $('forgot-password').addEventListener('click', async () => {
-      const identity = $('auth-email').value.trim();
-      if (!identity) return setStatus('auth-status', 'Enter your email address or child username first.', true);
-      if (!identity.includes('@')) {
-        if (!/^[a-zA-Z0-9._]{3,20}$/.test(identity)) return setStatus('auth-status', 'Enter a valid child username.', true);
-        setStatus('auth-status', 'If this child account is eligible, recovery instructions will be sent to its registered parent or guardian email.');
-        try {
-          await requestPublicKNet({ action: 'child.recovery.request', username: identity });
-          const code = prompt('If the account is eligible, the parent or guardian has received a six-digit recovery code. Enter that code here (or cancel and return later):');
-          if (!code) return;
-          const newPassword = prompt('Enter a new password (at least 8 characters):');
-          if (!newPassword) return;
-          const result = await requestPublicKNet({ action: 'child.recovery.complete', username: identity, code: code.trim(), password: newPassword });
-          setStatus('auth-status', result.message || 'Password updated. You can now sign in.');
-        } catch (err) { setStatus('auth-status', err.message || 'Could not complete child account recovery.', true); }
-        return;
-      }
+      const email = $('auth-email').value.trim();
+      if (!email || !email.includes('@')) return setStatus('auth-status', 'Child-account parent-email password recovery is not enabled yet. Please contact ChatByKarnav support for a manual reset.', true);
       setStatus('auth-status', 'Sending reset link…');
       try {
-        await awAccount.createRecovery({ email: identity, url: window.location.origin + window.location.pathname });
+        await awAccount.createRecovery({ email, url: window.location.origin + window.location.pathname });
         setStatus('auth-status', 'Password reset email sent. Check your inbox.');
       } catch (err) { setStatus('auth-status', 'Could not send reset email.', true); }
-    });
-
-    $('child-parent-verify-btn').addEventListener('click', async () => {
-      const button = $('child-parent-verify-btn');
-      const code = $('child-parent-verification-code').value.trim();
-      if (!/^\d{6}$/.test(code)) return setStatus('child-parent-verification-status', 'Enter the six-digit code.', true);
-      button.disabled = true;
-      try {
-        const result = await requestBetaApi({ action: 'child.parent.verify', code });
-        $('child-parent-verification-card').classList.add('hidden');
-        setStatus('child-parent-verification-status', result.message || 'Parent email verified.');
-        showToast('Parent email verified.');
-      } catch (err) { setStatus('child-parent-verification-status', err.message || 'Could not verify the code.', true); }
-      finally { button.disabled = false; }
-    });
-    $('child-parent-resend-btn').addEventListener('click', async () => {
-      const button = $('child-parent-resend-btn'); button.disabled = true;
-      try {
-        const result = await requestBetaApi({ action: 'child.parent.resend' });
-        setStatus('child-parent-verification-status', result.message || 'A new code has been sent.');
-      } catch (err) { setStatus('child-parent-verification-status', err.message || 'Could not resend the code.', true); }
-      finally { button.disabled = false; }
     });
 
     $('profile-email-updates').addEventListener('change', async () => {
