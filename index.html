@@ -1845,6 +1845,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
           await awAccount.createEmailPasswordSession({ email, password });
           const wantsEmailUpdates = $('email-updates-optin').checked;
           await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } });
+          try { await requestBetaApi({ action: 'account.created' }); } catch (emailError) { console.warn('Account confirmation email could not be sent:', emailError); }
           await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar });
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
           await awAccount.deleteSession({ sessionId: 'current' });
@@ -1857,6 +1858,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
 
         await awAccount.createEmailPasswordSession({ email, password });
         const sessionUser = await awAccount.get();
+        try { await requestBetaApi({ action: 'security.new-signin' }); } catch (alertError) { console.warn('New sign-in security alert could not be sent:', alertError); }
         const isChildAccount = String(sessionUser.email || '').endsWith('@child.chatbykarnav.invalid');
         if (!sessionUser.emailVerification && !isChildAccount) {
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
