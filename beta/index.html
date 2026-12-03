@@ -1943,7 +1943,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         form.addEventListener('submit', async (event) => {
           event.preventDefault();
           const code = input.value.trim();
-          if (!/^\\d{6}$/.test(code)) { status.textContent = 'Enter the six-digit code.'; return; }
+          if (!/^\d{6}$/.test(code)) { status.textContent = 'Enter the six-digit code.'; return; }
           submit.disabled = true; status.textContent = 'Verifying…';
           try {
             const result = await requestBetaApi({ action: 'child.parent.verify', code });
