@@ -1111,8 +1111,13 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     }
 
     function setAuthMode(mode) {
+      if (mode !== 'signin' && mode !== 'signup') return;
       currentAuthMode = mode;
-      document.querySelectorAll('.auth-toggle button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      document.querySelectorAll('.auth-toggle button[data-mode]').forEach((b) => {
+        const selected = b.dataset.mode === mode;
+        b.classList.toggle('active', selected);
+        b.setAttribute('aria-pressed', String(selected));
+      });
       $('auth-submit').textContent = mode === 'signup' ? 'Create account' : 'Sign in';
       $('forgot-password').classList.toggle('hidden', mode === 'signup');
       $('email-updates-choice').classList.toggle('hidden', mode !== 'signup');
@@ -1124,6 +1129,16 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       $('auth-email-field').firstChild.textContent = mode === 'signin' ? 'Email or child username ' : 'Email ';
       $('auth-email')?.focus();
     }
+
+    // Bind auth mode controls immediately after their controller is defined.
+    // Keeping this listener near the controller prevents unrelated later startup
+    // work from leaving the sign-in/create-account tabs inert.
+    document.querySelectorAll('.auth-toggle button[data-mode]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        setAuthMode(button.dataset.mode);
+      });
+    });
 
     async function childLoginEmail(username) {
       const normalized = String(username || '').trim().toLowerCase();
@@ -2322,7 +2337,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         if (!$('beta-application-submit').disabled) $('beta-application-submit').textContent = 'Submit application';
       }
     });
-    document.querySelectorAll('.auth-toggle button').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
     $('account-kind').addEventListener('change', updateSignupAccountFields);
     $('auth-form').addEventListener('submit', handleAuthSubmit);
 
