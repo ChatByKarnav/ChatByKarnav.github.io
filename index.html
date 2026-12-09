@@ -1026,6 +1026,8 @@
     let reply = null;
     let sendLock = false;
     let currentAuthMode = 'signin';
+    // Prevent a delayed startup session check from overriding a newer sign-in attempt.
+    let authStateVersion = 0;
     let mediaRecorder = null;
     let audioChunks = [];
     let recordTimer = null;
@@ -1802,6 +1804,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
 
     async function handleAuthSubmit(event) {
       event.preventDefault();
+      authStateVersion++;
       const password = $('password').value;
       const avatar = $('memoji-value').value || '🙂';
       const childSignup = currentAuthMode === 'signup' && $('account-kind').value === 'child';
@@ -2629,8 +2632,15 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     applyTheme();
     setAuthMode('signin');
 
-    // Boot Appwrite Auth Session Check
-    awAccount.get().then(signedIn).catch(() => signedIn(null));
+    // Boot Appwrite Auth Session Check. Ignore stale results if the user has started
+    // signing in while the initial session request is still pending.
+    const bootAuthVersion = authStateVersion;
+    awAccount.get()
+      .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session); })
+      .catch((error) => {
+        if (bootAuthVersion === authStateVersion) return signedIn(null);
+        console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
+      });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
