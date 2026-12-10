@@ -466,7 +466,8 @@
       border-radius: 12px;
       background: #181920;
     }
-   .knet-brand{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #6384ad66;border-radius:999px;background:linear-gradient(135deg,#142b48,#211e43);color:#b9d8ff;font-size:11px;font-weight:800;letter-spacing:.08em;white-space:nowrap}.knet-brand:before{content:'';width:6px;height:6px;border-radius:50%;background:#58d6a0;margin-right:7px;box-shadow:0 0 9px #58d6a0}@media(max-width:520px){.knet-brand{display:none}}\n</style>
+    .knet-brand{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #6384ad66;border-radius:999px;background:linear-gradient(135deg,#142b48,#211e43);color:#b9d8ff;font-size:11px;font-weight:800;letter-spacing:.08em;white-space:nowrap}.knet-brand:before{content:'';width:6px;height:6px;border-radius:50%;background:#58d6a0;margin-right:7px;box-shadow:0 0 9px #58d6a0}@media(max-width:520px){.knet-brand{display:none}}
+  </style>
 </head>
 <body>
   <div id="offline-banner" class="offline-banner hidden">You are offline. Reconnecting…</div>
@@ -1022,8 +1023,8 @@
       if (code >= 500) return 'KNet Core is temporarily unavailable. Please try again soon.';
       return fallback;
     }
-async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docId=d!==undefined?c:b; const data=d!==undefined?d:c; try { return await awDb.updateDocument(DB_ID,colId,docId,data); } catch(e) { if(e.code===404) return await awDb.createDocument(DB_ID,colId,docId,data,permissionsForTableRow(colId,data)); throw e; } }
-     async function createMessageDoc(data) {
+    async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docId=d!==undefined?c:b; const data=d!==undefined?d:c; try { return await awDb.updateDocument(DB_ID,colId,docId,data); } catch(e) { if(e.code===404) return await awDb.createDocument(DB_ID,colId,docId,data,permissionsForTableRow(colId,data)); throw e; } }
+    async function createMessageDoc(data) {
       const payload = {
         convId: data.convId,
         sender: data.sender,
@@ -1095,9 +1096,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       $('auth-email')?.focus();
     }
 
-    // Bind auth mode controls immediately after their controller is defined.
-    // Keeping this listener near the controller prevents unrelated later startup
-    // work from leaving the sign-in/create-account tabs inert.
     document.querySelectorAll('.auth-toggle button[data-mode]').forEach((button) => {
       button.addEventListener('click', (event) => {
         event.preventDefault();
@@ -1381,11 +1379,13 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       if (!docs.length) { box.innerHTML = '<div class="empty muted">No messages yet. Say hello 👋</div>'; return; }
 
       const searchTerm = $('message-search')?.value.trim().toLowerCase() || '';
+      const cutoff24h = Date.now() - 24 * 60 * 60 * 1000;
       let lastDay = '';
 
       docs.forEach((message) => {
         if (Array.isArray(message.deletedFor) && message.deletedFor.includes(user.$id)) return;
         if (blockedUsers.includes(message.sender)) return;
+        if (disappear24h && message.$createdAt && new Date(message.$createdAt).getTime() < cutoff24h) return;
         if (searchTerm && !(message.text || '').toLowerCase().includes(searchTerm) && !(message.senderName || '').toLowerCase().includes(searchTerm)) return;
 
         const createdDate = message.$createdAt ? new Date(message.$createdAt) : null;
@@ -1442,7 +1442,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         readAloudBtn.addEventListener('click', () => {
           if (!('speechSynthesis' in window) || !message.text) return showToast('Read aloud is not supported in this browser.', true);
           window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(message.text.replace(/^CBK_POLL_V1:[\s\\S]*$/, 'Poll message'));
+          const utterance = new SpeechSynthesisUtterance(message.text.replace(/^CBK_POLL_V1:[\s\S]*$/, 'Poll message'));
           utterance.rate = 1; utterance.pitch = 1;
           window.speechSynthesis.speak(utterance);
           showToast('Reading message aloud…');
@@ -1555,9 +1555,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
                   const choice = document.createElement('button'); choice.type = 'button'; choice.className = 'poll-opt' + (Number(votes[user.$id]) === index ? ' voted' : '');
                   choice.textContent = option + ' — ' + count + ' (' + percent + '%)';
                   choice.addEventListener('click', async () => {
-                    const nextVotes = { ...votes };
-                    if (Number(nextVotes[user.$id]) === index) delete nextVotes[user.$id]; else nextVotes[user.$id] = index;
-                    const nextText = 'CBK_POLL_V1:' + JSON.stringify({ question: poll.question, options: poll.options, votes: nextVotes });
                     choice.disabled = true;
                     try { await requestBetaApi({ action: 'poll.vote', messageId: message.$id, optionIndex: index }); fetchMessages(); }
                     catch (err) { showToast(err.message || 'Could not save your poll vote.', true); choice.disabled = false; }
@@ -1671,7 +1668,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         showToast('Sent!');
       } catch (err) {
         console.error('Upload error:', err);
-        showToast('KNet Storage couldn't upload that file. Check the file and try again.', true);
+        showToast("KNet Storage couldn't upload that file. Check the file and try again.", true);
       }
     }
 
@@ -1932,7 +1929,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       };
     }
 
-    
     async function showChildParentVerification(userSession) {
       let modal = document.getElementById('child-parent-verification-modal');
       if (!modal) {
@@ -2147,7 +2143,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       deferredPrompt = null; $('native-install-btn').classList.add('hidden');
     });
 
-    // Beta applications use the existing authenticated beta-api; KNet identity service remains unchanged.
     const betaModal = document.createElement('div');
     betaModal.id = 'beta-application-modal';
     betaModal.className = 'modal-backdrop hidden';
@@ -2240,7 +2235,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
       if (!response.ok) throw new Error(execution.message || `KNet request failed (${response.status}).`);
       let result = {};
       try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) { throw new Error('KNet returned an unreadable response.'); }
-      if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) throw new Error(result.error || result.message || 'KNet couldn't complete that request.');
+      if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) throw new Error(result.error || result.message || "KNet couldn't complete that request.");
       return result;
     }
 
@@ -2293,8 +2288,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         const result = await requestBetaApi({ action: 'apply', displayName, reason, features });
         setStatus('beta-application-status', result.message || 'Application submitted successfully.');
         $('beta-application-submit').textContent = result.status === 'pending' ? 'Submitted' : 'Done';
-        if (result.status !== 'pending') $('beta-application-submit').disabled = true;
-        else $('beta-application-submit').disabled = true;
+        $('beta-application-submit').disabled = true;
       } catch (error) {
         console.error('Beta application failed:', error);
         setStatus('beta-application-status', error.message || 'Could not submit your application. Please try again.', true);
@@ -2304,7 +2298,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     });
     $('account-kind').addEventListener('change', updateSignupAccountFields);
     $('auth-form').addEventListener('submit', handleAuthSubmit);
-
 
     $('forgot-password').addEventListener('click', async () => {
       const identifier = $('auth-email').value.trim();
@@ -2388,7 +2381,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     $('send').addEventListener('click', () => sendMessage());
     $('message-input').addEventListener('input', scheduleTyping);
     $('message-input').addEventListener('blur', () => { if (typingConversation === active) stopTyping(); });
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTyping();}); window.addEventListener('pagehide',stopTyping);
     $('message-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
     $('photo-toggle').addEventListener('click', () => $('photo-input').click());
     $('photo-input').addEventListener('change', (e) => { if (e.target.files?.[0]) { uploadAndSendFile(e.target.files[0]); e.target.value = ''; } });
@@ -2410,6 +2402,7 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     $('disappear-toggle').addEventListener('click', () => {
       disappear24h = !disappear24h;
       $('disappear-toggle').style.background = disappear24h ? 'rgba(10, 132, 255, 0.25)' : '';
+      renderMessages(lastDocs);
       showToast(disappear24h ? '24h Disappearing Messages ON ⏳' : 'Disappearing Messages OFF');
     });
 
@@ -2579,11 +2572,14 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => changeView(b.dataset.view)));
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+      if (document.hidden) {
+        stopTyping();
+      } else if (document.visibilityState === 'visible') {
         unreadBgCount = 0;
         document.title = 'Messages | ChatByKarnav';
       }
     });
+    window.addEventListener('pagehide', stopTyping);
 
     window.addEventListener('offline', () => $('offline-banner').classList.remove('hidden'));
     window.addEventListener('online', () => $('offline-banner').classList.add('hidden'));
@@ -2884,7 +2880,8 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
         try {
           const g = await awDb.getDocument(DB_ID, 'conversations', joinId);
           if (!g.isGroup) return showToast('Invalid invite link.', true);
-          if (!g.members?.includes(user.$id)) {
+          const wasMember = !!g.members?.includes(user.$id);
+          if (!wasMember) {
             await awDb.updateDocument(DB_ID, 'conversations', joinId, { members: [...(g.members || []), user.$id] });
             await createMessageDoc({
               convId: joinId,
@@ -2896,7 +2893,13 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
             showToast(`Joined "${g.name || 'Group'}"!`);
           }
           await loadThreads();
-          openConversationByObj({ id: joinId, type: 'group', avatar: '👥', name: g.name || 'Group', membersCount: (g.members?.length || 1) + 1 });
+          openConversationByObj({
+            id: joinId,
+            type: 'group',
+            avatar: '👥',
+            name: g.name || 'Group',
+            membersCount: (g.members?.length || 1) + (wasMember ? 0 : 1)
+          });
         } catch (err) { showToast('Could not join group.', true); }
       }
       const waitAuth = setInterval(() => { if (user) { clearInterval(waitAuth); checkInviteLink(); } }, 600);
@@ -3112,13 +3115,13 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     document.body.appendChild(betaFeatureModal);
     const betaNewsModal = document.createElement('div');
     betaNewsModal.id = 'beta-whats-new-modal'; betaNewsModal.className = 'modal-backdrop hidden'; betaNewsModal.style.zIndex = '10070';
-    betaNewsModal.innerHTML = '<div class="modal-card" style="width:min(100%,560px);max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0">✨ What’s New in Beta</h3><button type="button" id="beta-whats-new-close" class="icon-btn" aria-label="Close">✕</button></div><p class="muted" style="font-size:12px">Release notes · 30 November 2026</p><h4>Beta feature pack</h4><ul class="beta-news-list"><li>Message editing and deletion controls.</li><li>Emoji reactions and reaction counts.</li><li>Interactive chat polls and voting.</li><li>Voice notes up to 15 seconds.</li><li>Conversation search and chat discovery.</li><li>Typing indicators and online / last-seen presence.</li><li>Bug reporting and feature voting.</li><li>Beta Lab with 50 local experimental tools and four KNet Insights: conversation analytics, read receipts, member activity and poll results.</li><li>Read Aloud and Focus Mode remain beta-only tools.</li></ul><p class="muted" style="font-size:12px">These are features present in the beta build; individual features are still experimental and have not all been verified end to end.</p><h4>Latest checks</h4><ul class="beta-news-list"><li>Agree and Continue: confirmed working in the latest check.</li><li>Admin empty-input validation and Enter-key submission: confirmed working.</li></ul><h4>Known issues</h4><ul class="beta-news-list"><li>Create Account and Forgot Password are currently failing on both the main and beta sites.</li><li>The Memoji picker is not working.</li></ul><h4>Not released yet</h4><ul class="beta-news-list"><li>Parent verification and child password recovery.</li><li>Account-created confirmation emails and new sign-in security alerts.</li><li>The display-name editing fix.</li></ul><p class="muted" style="font-size:12px">The account and email improvements are prepared in a candidate backend but are not deployed or live-tested. We will update these notes after verification.</p></div>';
+    betaNewsModal.innerHTML = '<div class="modal-card" style="width:min(100%,560px);max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0">✨ What’s New in Beta</h3><button type="button" id="beta-whats-new-close" class="icon-btn" aria-label="Close">✕</button></div><p class="muted" style="font-size:12px">Release notes · 30 November 2026</p><h4>Beta feature pack</h4><ul class="beta-news-list"><li>Message editing and deletion controls.</li><li>Emoji reactions and reaction counts.</li><li>Interactive chat polls and voting.</li><li>Voice notes up to 15 seconds.</li><li>Conversation search and chat discovery.</li><li>Typing indicators and online / last-seen presence.</li><li>Bug reporting and feature voting.</li><li>Beta Lab with 60 local experimental tools and four KNet Insights: conversation analytics, read receipts, member activity and poll results.</li><li>Read Aloud and Focus Mode remain beta-only tools.</li></ul><p class="muted" style="font-size:12px">These are features present in the beta build; individual features are still experimental and have not all been verified end to end.</p><h4>Latest checks</h4><ul class="beta-news-list"><li>Agree and Continue: confirmed working in the latest check.</li><li>Admin empty-input validation and Enter-key submission: confirmed working.</li></ul><h4>Known issues</h4><ul class="beta-news-list"><li>Create Account and Forgot Password are currently failing on both the main and beta sites.</li><li>The Memoji picker is not working.</li></ul><h4>Not released yet</h4><ul class="beta-news-list"><li>Parent verification and child password recovery.</li><li>Account-created confirmation emails and new sign-in security alerts.</li><li>The display-name editing fix.</li></ul><p class="muted" style="font-size:12px">The account and email improvements are prepared in a candidate backend but are not deployed or live-tested. We will update these notes after verification.</p></div>';
     document.body.appendChild(betaNewsModal);
 
     const betaProgrammeCard = document.getElementById('profile-bug-report')?.closest('.form-card');
     if (betaProgrammeCard && !document.getElementById('beta-extra-actions')) {
       const extraCard = document.createElement('div'); extraCard.className = 'form-card'; extraCard.id = 'beta-extra-actions';
-      extraCard.innerHTML = '<h3 style="margin-top:0">🧪 Beta Lab — Experimental tools</h3><p class="muted">These tools are exclusive to the beta build and are not enabled on the regular website.</p><div class="beta-exclusive-list"><div><strong>🔊 Read aloud</strong><span>Listen to any text message using your browser voice.</span></div><div><strong>🎯 Focus mode</strong><span>Hide the conversation list and use a distraction-free chat view.</span></div><div><strong>🗳️ Feature voting</strong><span>Vote on what should be tested next.</span></div><div><strong>🧪 50 local Beta Lab tools</strong><span>Experimental messaging, productivity, privacy and appearance tools.</span></div><div><strong>📊 Four live KNet Insights</strong><span>Conversation analytics, read receipts, member activity and poll results.</span></div></div><div class="profile-actions"><button type="button" id="beta-lab-open-profile" class="btn primary">🧪 Open Beta Lab</button><button type="button" id="beta-focus-profile" class="btn secondary">🎯 Toggle Focus Mode</button><button type="button" id="beta-whats-new-open" class="btn secondary">✨ What’s New</button><button type="button" id="beta-feature-vote-open" class="btn primary">🗳️ Vote for Features</button></div>';
+      extraCard.innerHTML = '<h3 style="margin-top:0">🧪 Beta Lab — Experimental tools</h3><p class="muted">These tools are exclusive to the beta build and are not enabled on the regular website.</p><div class="beta-exclusive-list"><div><strong>🔊 Read aloud</strong><span>Listen to any text message using your browser voice.</span></div><div><strong>🎯 Focus mode</strong><span>Hide the conversation list and use a distraction-free chat view.</span></div><div><strong>🗳️ Feature voting</strong><span>Vote on what should be tested next.</span></div><div><strong>🧪 60 local Beta Lab tools</strong><span>Experimental messaging, productivity, privacy and appearance tools.</span></div><div><strong>📊 Four live KNet Insights</strong><span>Conversation analytics, read receipts, member activity and poll results.</span></div></div><div class="profile-actions"><button type="button" id="beta-lab-open-profile" class="btn primary">🧪 Open Beta Lab</button><button type="button" id="beta-focus-profile" class="btn secondary">🎯 Toggle Focus Mode</button><button type="button" id="beta-whats-new-open" class="btn secondary">✨ What’s New</button><button type="button" id="beta-feature-vote-open" class="btn primary">🗳️ Vote for Features</button></div>';
       betaProgrammeCard.insertAdjacentElement('afterend', extraCard);
     }
 
@@ -3205,8 +3208,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     publishBetaPresence();
 
     // === BETA-ONLY READ-ONLY APPWRITE INSIGHTS ===
-    // These tools read existing message, conversation and public profile rows.
-    // They deliberately do not create tables, mutate messages, or change permissions.
     async function betaInsightLoadMessages() {
       if (!user) throw new Error('Sign in to use live insights.');
       const convId = active || 'global';
@@ -3346,7 +3347,6 @@ async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docI
     // === END BETA-ONLY READ-ONLY APPWRITE INSIGHTS ===
 
     // === END BETA FEATURE PACK ===
-
   </script>
   <script src="/beta/beta-lab.js" defer></script>
   <script src="/enhancements.js" defer></script>
