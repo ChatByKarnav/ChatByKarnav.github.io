@@ -1,7 +1,7 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 const CACHE_NAME = 'chatbykarnav-v3';
-const ASSETS = ['./', './index.html', './manifest.json', './lgo.png'];
+const ASSETS = ['/', '/index.html', '/manifest.json', '/lgo.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,27 +20,14 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
-  );
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const action = event.action;
-  const chatId = event.notification.data?.chatId;
-
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if ('focus' in client) {
-          client.focus();
-          client.postMessage({ type: 'CALL_ACTION', action, chatId });
-          return;
-        }
-      }
-      if (clients.openWindow) return clients.openWindow('./');
-    })
+    fetch(req).catch(() => caches.match(req))
   );
 });
