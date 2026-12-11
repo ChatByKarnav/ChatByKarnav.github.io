@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 108" role="img" aria-label="CBK gradient speech bubble">
+  <defs><linearGradient id="cbkGradient" x1="12" y1="12" x2="111" y2="91" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#08d4ed"/><stop offset=".48" stop-color="#0877ff"/><stop offset="1" stop-color="#8b18ed"/></linearGradient></defs>
+  <path d="M31 14h64c15 0 23 9 23 23v28c0 16-10 25-25 25H51L24 105l6-20C17 81 8 71 8 57V37c0-14 9-23 23-23Z" fill="url(#cbkGradient)"/>
+  <g stroke="url(#cbkGradient)" stroke-width="8" stroke-linecap="round" fill="none"><path d="M105 10 110 1"/><path d="M119 22 127 15"/></g>
+  <text x="64" y="65" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="36" font-weight="800" letter-spacing="-2">CBK</text>
+</svg>

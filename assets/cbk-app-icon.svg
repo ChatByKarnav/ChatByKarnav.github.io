@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ChatByKarnav app icon">
+  <defs><linearGradient id="appGradient" x1="48" y1="30" x2="460" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#08d4ed"/><stop offset=".48" stop-color="#0877ff"/><stop offset="1" stop-color="#8b18ed"/></linearGradient></defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#appGradient)"/>
+  <path d="M154 132h211c51 0 78 29 78 75v88c0 51-31 79-81 79H233l-89 61 20-67c-44-14-68-45-68-91v-70c0-46 24-75 58-75Z" fill="#fff"/>
+  <text x="263" y="283" text-anchor="middle" fill="#101a43" font-family="Inter,Arial,sans-serif" font-size="104" font-weight="850" letter-spacing="-6">CBK</text>
+  <g stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".95"><path d="M420 93 439 58"/><path d="M456 126 485 101"/></g>
+</svg>
