@@ -2645,12 +2645,6 @@
         console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
       });
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/OneSignalSDKWorker.js').catch((err) => console.error('SW failed:', err));
-      });
-    }
-
     // === APPWRITE WEBRTC CALLS + CALL HISTORY LOGS ===
     (function () {
       const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
