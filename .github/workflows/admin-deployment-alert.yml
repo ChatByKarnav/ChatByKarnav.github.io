@@ -8,10 +8,10 @@ jobs:
     steps:
       - name: Send deployment notification to Appwrite
         env:
-          CBK_DEPLOYMENT_WEBHOOK_SECRET: \${{ secrets.CBK_DEPLOYMENT_WEBHOOK_SECRET }}
-          DEPLOYMENT_ENVIRONMENT: \${{ github.event.deployment.environment }}
-          DEPLOYMENT_SHA: \${{ github.event.deployment.sha }}
-          DEPLOYMENT_URL: \${{ github.event.deployment_status.target_url }}
+          CBK_DEPLOYMENT_WEBHOOK_SECRET: ${{ secrets.CBK_DEPLOYMENT_WEBHOOK_SECRET }}
+          DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
+          DEPLOYMENT_SHA: ${{ github.event.deployment.sha }}
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.target_url }}
         run: |
           test -n "$CBK_DEPLOYMENT_WEBHOOK_SECRET"
           payload=$(jq -n \
