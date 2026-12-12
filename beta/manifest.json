@@ -9,10 +9,10 @@
   "theme_color": "#0a84ff",
   "icons": [
     {
-      "src": "/lgo.png",
+      "src": "/assets/cbk-app-icon.svg",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

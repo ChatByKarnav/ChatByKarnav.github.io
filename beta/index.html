@@ -1219,14 +1219,17 @@
     }
 
     async function loadThreads() {
-      if (!user) return;
+      if (!user?.$id) return;
+      const currentUserId = user.$id;
       const threads = [{ id: 'global', type: 'global', avatar: '🌐', name: 'Community chat', preview: 'Everyone in the community' }];
       try {
         const res = await awDb.listDocuments(DB_ID, 'conversations', [
-          Query.contains('members', [user.$id]),
+          Query.contains('members', [currentUserId]),
           Query.orderDesc('$updatedAt'),
           Query.limit(40)
         ]);
+        // Ignore stale results if the account changed or signed out while loading.
+        if (!user?.$id || user.$id !== currentUserId) return;
         for (const docSnap of res.documents) {
           if (archivedThreads.includes(docSnap.$id)) continue;
           const members = Array.isArray(docSnap.members) ? docSnap.members : [];
@@ -1239,7 +1242,7 @@
               typingUsers: docSnap.typingUsers || []
             });
           } else {
-            const otherUid = members.find((id) => id !== user.$id);
+            const otherUid = members.find((id) => typeof id === 'string' && id && id !== currentUserId);
             if (!otherUid || blockedUsers.includes(otherUid)) continue;
             let peer = { uid: otherUid, name: docSnap.peerName || 'Member', avatar: '🙂' };
             try {
