@@ -113,7 +113,14 @@ async function loadSafety(){
    details.onclick=()=>{const w=window.open('','_blank','width=640,height=700');if(!w)return;const pre=w.document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:14px system-ui;padding:20px';pre.textContent='Report ID: '+report.$id+'\nReporter account: '+(report.reporterUid||'—')+'\nReported account: '+(report.reportedUid||'—')+'\nConversation: '+(report.conversationId||'—')+'\nMessage: '+(report.messageId||'—')+'\nCategory: '+(report.category||'—')+'\nStatus: '+(report.status||'new')+'\n\nDescription:\n'+(report.description||'No additional details.')+'\n\nAdmin note:\n'+(report.adminNote||'None');w.document.body.append(pre);};
    const save=document.createElement('button');save.className='btn primary';save.textContent='Save';
    save.onclick=async()=>{const note=prompt('Internal admin note (optional):',report.adminNote||'');if(note===null)return;save.disabled=true;try{await api('admin.safety.update',{rowId:report.$id,status:select.value,adminNote:note});say('safety-msg','Safety report updated.');await loadSafety();}catch(e){say('safety-msg',e.message);}finally{save.disabled=false;}};
-   wrap.append(details,save);action.append(wrap);tr.append(action);body.append(tr);
+   wrap.append(details,save);
+   if(report.reportedUid){
+    const suspend=document.createElement('button');suspend.className='btn bad';suspend.textContent='Suspend';
+    suspend.title='Disable the reported account after review';
+    suspend.onclick=async()=>{if(!confirm('Suspend account '+report.reportedUid+'? The member will be unable to sign in. Only do this after reviewing the report.'))return;suspend.disabled=true;try{await api('admin.user.update',{userId:report.reportedUid,status:false});say('safety-msg','Reported account suspended. Review the report status and add an internal note.');await loadSafety();}catch(e){say('safety-msg',e.message);}finally{suspend.disabled=false;}};
+    wrap.append(suspend);
+   }
+   action.append(wrap);tr.append(action);body.append(tr);
   }
   say('safety-msg',rows.length+' safety report(s) loaded.');
  }catch(e){say('safety-msg',e.message);}
