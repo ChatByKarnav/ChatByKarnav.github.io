@@ -1,0 +1,27 @@
+name: Notify ChatByKarnav admin about deployments
+on:
+  deployment_status:
+jobs:
+  notify-admin:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send deployment notification to Appwrite
+        env:
+          CBK_DEPLOYMENT_WEBHOOK_SECRET: \${{ secrets.CBK_DEPLOYMENT_WEBHOOK_SECRET }}
+          DEPLOYMENT_ENVIRONMENT: \${{ github.event.deployment.environment }}
+          DEPLOYMENT_SHA: \${{ github.event.deployment.sha }}
+          DEPLOYMENT_URL: \${{ github.event.deployment_status.target_url }}
+        run: |
+          test -n "$CBK_DEPLOYMENT_WEBHOOK_SECRET"
+          payload=$(jq -n \
+            --arg secret "$CBK_DEPLOYMENT_WEBHOOK_SECRET" \
+            --arg environment "$DEPLOYMENT_ENVIRONMENT" \
+            --arg sha "$DEPLOYMENT_SHA" \
+            --arg url "$DEPLOYMENT_URL" \
+            '{body: ({action:"admin.notify.deployment", deploymentStatus:"success", environment:$environment, sha:$sha, deploymentUrl:$url} | tojson), async:false, method:"POST", path:"/", headers:{"Content-Type":"application/json","x-cbk-deployment-secret":$secret}}')
+          curl --silent --show-error --fail-with-body \
+            -X POST "https://nyc.cloud.appwrite.io/v1/functions/beta-api/executions" \
+            -H "Content-Type: application/json" \
+            -H "X-Appwrite-Project: 6af69d7f00178e3e64c2" \
+            --data "$payload"
