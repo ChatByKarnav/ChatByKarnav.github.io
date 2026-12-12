@@ -1075,11 +1075,10 @@
     async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docId=d!==undefined?c:b; const data=d!==undefined?d:c; try { return await awDb.updateDocument(DB_ID,colId,docId,data); } catch(e) { if(e.code===404) return await awDb.createDocument(DB_ID,colId,docId,data,permissionsForTableRow(colId,data)); throw e; } }
     const CBK_BLOCKED_WORDS = new Set(['fuck','fucking','shit','bullshit','bitch','bastard','asshole','dick','piss','cunt','motherfucker','slut','whore']);
     function containsBlockedLanguage(value) {
-      const normalized = String(value || '').normalize('NFKC').toLowerCase()
-        .replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4]/g, 'a').replace(/[5$]/g, 's')
-        .replace(/([a-z])[^a-z0-9]+(?=[a-z])/g, '$1')
-        .replace(/[^a-z0-9]+/g, ' ').trim();
-      return normalized.split(/\s+/).some(word => CBK_BLOCKED_WORDS.has(word));
+      const words = String(value || '').normalize('NFKC').toLowerCase().split(/\s+/).map(token =>
+        token.replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4]/g, 'a').replace(/[5$]/g, 's').replace(/[^a-z0-9]/g, '')
+      );
+      return words.some(word => CBK_BLOCKED_WORDS.has(word));
     }
     async function createMessageDoc(data) {
       if (containsBlockedLanguage(data.text || '')) {
