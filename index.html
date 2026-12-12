@@ -1073,7 +1073,18 @@
       return fallback;
     }
     async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docId=d!==undefined?c:b; const data=d!==undefined?d:c; try { return await awDb.updateDocument(DB_ID,colId,docId,data); } catch(e) { if(e.code===404) return await awDb.createDocument(DB_ID,colId,docId,data,permissionsForTableRow(colId,data)); throw e; } }
+    const CBK_BLOCKED_WORDS = new Set(['fuck','fucking','shit','bullshit','bitch','bastard','asshole','dick','piss','cunt','motherfucker','slut','whore']);
+    function containsBlockedLanguage(value) {
+      const normalized = String(value || '').normalize('NFKC').toLowerCase()
+        .replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4]/g, 'a').replace(/[5$]/g, 's')
+        .replace(/([a-z])[^a-z0-9]+(?=[a-z])/g, '$1')
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+      return normalized.split(/\\s+/).some(word => CBK_BLOCKED_WORDS.has(word));
+    }
     async function createMessageDoc(data) {
+      if (containsBlockedLanguage(data.text || '')) {
+        throw new Error('Please keep messages respectful. This message contains language that is not allowed.');
+      }
       const payload = {
         convId: data.convId,
         sender: data.sender,
@@ -1489,6 +1500,21 @@
         starBtn.addEventListener('click', () => toggleStarMessage(message.$id, message));
         actions.appendChild(starBtn);
         const reactBtn=document.createElement('button');reactBtn.type='button';reactBtn.className='msg-action-btn';reactBtn.textContent='😊';reactBtn.title='React to message';reactBtn.setAttribute('aria-label','React to message');reactBtn.addEventListener('click',()=>{const emoji=prompt('Enter one emoji reaction:','❤️');if(emoji&&Array.from(emoji.trim()).length<=4)toggleReaction(message,emoji.trim());});actions.appendChild(reactBtn);
+        if (!isMine) {
+          const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='msg-action-btn';reportBtn.textContent='⚑';reportBtn.title='Report this message';reportBtn.setAttribute('aria-label','Report this message');
+          reportBtn.addEventListener('click',async()=>{
+            const category=prompt('Why are you reporting this message? Enter one: bullying, harassment, threats, grooming, sexual_safety, scam, spam, impersonation, privacy, other','other');
+            if(!category)return;
+            const normalizedCategory=category.trim().toLowerCase();
+            if(!['bullying','harassment','threats','grooming','sexual_safety','scam','spam','impersonation','privacy','other'].includes(normalizedCategory)){showToast('Please enter one of the listed report reasons.',true);return;}
+            const description=prompt('Add a short explanation (optional). Do not include private details.','')||'';
+            reportBtn.disabled=true;
+            try{const result=await requestBetaApi({action:'safety.report',reportType:'message',messageId:message.$id,category:normalizedCategory,description});showToast(result.message||'Safety report submitted.');}
+            catch(error){showToast(error.message||'Could not submit the report.',true);}
+            finally{reportBtn.disabled=false;}
+          });
+          actions.appendChild(reportBtn);
+        }
 
         if (isMine && message.text) {
           const editBtn = document.createElement('button');
