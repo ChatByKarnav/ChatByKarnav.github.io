@@ -1396,6 +1396,7 @@
       if (nextText === null) return;
       const trimmed = nextText.trim();
       if (!trimmed || trimmed === oldText) return;
+      if (containsBlockedLanguage(trimmed)) { showToast('Please keep messages respectful. This message contains language that is not allowed.', true); return; }
       try {
         await awDb.updateDocument(DB_ID, 'messages', msgId, { text: trimmed });
         showToast('Message updated.');
