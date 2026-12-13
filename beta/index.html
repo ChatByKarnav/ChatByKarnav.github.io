@@ -1855,10 +1855,15 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
+          if (attemptAuthVersion !== authStateVersion) return;
           const childAuthEmail = childCreation.authEmailMode === 'parent' ? parentEmail : await childLoginEmail(username);
+          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.createEmailPasswordSession({ email: childAuthEmail, password });
+          if (attemptAuthVersion !== authStateVersion) return;
           const sessionUser = await awAccount.get();
+          if (attemptAuthVersion !== authStateVersion) return;
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
+          if (attemptAuthVersion !== authStateVersion) return;
           setStatus('auth-status', childCreation.emailSent === false ? 'Child account created, but the parent verification email could not be sent. Use Resend code after signing in.' : 'Child account created. The parent or guardian must verify their email before this account can be used.');
           await signedIn(sessionUser, attemptAuthVersion);
           return;
@@ -1866,13 +1871,20 @@
 
         if (currentAuthMode === 'signup') {
           const created = await awAccount.create({ userId: ID.unique(), email, password, name: defaultName });
+          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.createEmailPasswordSession({ email, password });
+          if (attemptAuthVersion !== authStateVersion) return;
           const wantsEmailUpdates = $('email-updates-optin').checked;
           await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } });
+          if (attemptAuthVersion !== authStateVersion) return;
           await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar });
+          if (attemptAuthVersion !== authStateVersion) return;
           await requestBetaApi({ action: 'account.created' }).catch(error => console.warn('Account confirmation email could not be sent:', error));
+          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
+          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.deleteSession({ sessionId: 'current' });
+          if (attemptAuthVersion !== authStateVersion) return;
           user = null;
           $('welcome-screen').classList.add('hidden');
           $('login').classList.remove('hidden');
@@ -1881,11 +1893,14 @@
         }
 
         await awAccount.createEmailPasswordSession({ email, password });
+        if (attemptAuthVersion !== authStateVersion) return;
         const sessionUser = await awAccount.get();
+        if (attemptAuthVersion !== authStateVersion) return;
         setStatus('auth-status', 'Welcome back.');
         await signedIn(sessionUser, attemptAuthVersion);
         if (user) requestBetaApi({ action: 'security.new-signin' }).catch(error => console.warn('Sign-in security alert could not be sent:', error));
       } catch (error) {
+        if (attemptAuthVersion !== authStateVersion) return;
         const message = error?.code === 409 ? (childSignup ? 'That username is already taken. Choose another one.' : 'An account with this email already exists.')
           : error?.code === 401 ? 'Incorrect email/username or password.'
           : friendlyError(error, 'Could not complete sign-in. Check your connection and try again.');
@@ -1998,6 +2013,7 @@
         mutedThreads = [];
         starredMessages = [];
         archivedThreads = [];
+        try { renderMessages([]); renderThreads([]); } catch (_) {}
         if (unsubRealtime) { try { unsubRealtime(); } catch (_) {} unsubRealtime = null; }
         if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
         if (typingExpiryTimer) { clearInterval(typingExpiryTimer); typingExpiryTimer = null; }
