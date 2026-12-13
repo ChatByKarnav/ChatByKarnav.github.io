@@ -1055,7 +1055,6 @@
     let sendLock = false;
     let currentAuthMode = 'signin';
     let authStateVersion = 0;
-    let authReconcileInFlight = false;
     let mediaRecorder = null;
     let audioChunks = [];
     let recordTimer = null;
@@ -1079,7 +1078,7 @@
     function friendlyError(error, fallback = 'Something went wrong. Please try again.') {
       const code = Number(error?.code);
       if (code === 400) return 'Some information is missing or invalid. Check your entries and try again.';
-      if (code === 401) { if (user) reconcileAuthSession(); return 'Your session or sign-in details are invalid. Please sign in again.'; }
+      if (code === 401) return 'Your session or sign-in details are invalid. Please sign in again.';
       if (code === 403) return 'You do not have permission to do that.';
       if (code === 404) return 'The requested item could not be found.';
       if (code === 409) return 'That item already exists. Check your details and try again.';
@@ -1919,7 +1918,7 @@
 
     async function handleAuthSubmit(event) {
       event.preventDefault();
-      const attemptAuthVersion = ++authStateVersion;
+      authStateVersion++;
       const password = $('password').value;
       const avatar = $('memoji-value').value || '🙂';
       const childSignup = currentAuthMode === 'signup' && $('account-kind').value === 'child';
@@ -1948,7 +1947,6 @@
           setStatus('auth-status', 'Enter your email address.', true); return;
         }
         email = await childLoginEmail(username);
-        if (attemptAuthVersion !== authStateVersion) return;
       }
 
       if (password.length < 8) { setStatus('auth-status', 'Password must be at least 8 characters.', true); return; }
@@ -1958,36 +1956,24 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
-          if (attemptAuthVersion !== authStateVersion) return;
           const childAuthEmail = childCreation.authEmailMode === 'parent' ? parentEmail : await childLoginEmail(username);
-          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.createEmailPasswordSession({ email: childAuthEmail, password });
-          if (attemptAuthVersion !== authStateVersion) return;
           const sessionUser = await awAccount.get();
-          if (attemptAuthVersion !== authStateVersion) return;
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
-          if (attemptAuthVersion !== authStateVersion) return;
           setStatus('auth-status', childCreation.emailSent === false ? 'Child account created, but the parent verification email could not be sent. Use Resend code after signing in.' : 'Child account created. The parent or guardian must verify their email before this account can be used.');
-          await signedIn(sessionUser, attemptAuthVersion);
+          await signedIn(sessionUser);
           return;
         }
 
         if (currentAuthMode === 'signup') {
           const created = await awAccount.create({ userId: ID.unique(), email, password, name: defaultName });
-          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.createEmailPasswordSession({ email, password });
-          if (attemptAuthVersion !== authStateVersion) return;
           const wantsEmailUpdates = $('email-updates-optin').checked;
           await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } });
-          if (attemptAuthVersion !== authStateVersion) return;
           await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar });
-          if (attemptAuthVersion !== authStateVersion) return;
           await requestBetaApi({ action: 'account.created' }).catch(error => console.warn('Account confirmation email could not be sent:', error));
-          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
-          if (attemptAuthVersion !== authStateVersion) return;
           await awAccount.deleteSession({ sessionId: 'current' });
-          if (attemptAuthVersion !== authStateVersion) return;
           user = null;
           $('welcome-screen').classList.add('hidden');
           $('login').classList.remove('hidden');
@@ -1996,14 +1982,11 @@
         }
 
         await awAccount.createEmailPasswordSession({ email, password });
-        if (attemptAuthVersion !== authStateVersion) return;
         const sessionUser = await awAccount.get();
-        if (attemptAuthVersion !== authStateVersion) return;
         setStatus('auth-status', 'Welcome back.');
-        await signedIn(sessionUser, attemptAuthVersion);
+        await signedIn(sessionUser);
         if (user) requestBetaApi({ action: 'security.new-signin' }).catch(error => console.warn('Sign-in security alert could not be sent:', error));
       } catch (error) {
-        if (attemptAuthVersion !== authStateVersion) return;
         const message = error?.code === 409 ? (childSignup ? 'That username is already taken. Choose another one.' : 'An account with this email already exists.')
           : error?.code === 401 ? 'Incorrect email/username or password.'
           : friendlyError(error, 'Could not complete sign-in. Check your connection and try again.');
@@ -2049,8 +2032,7 @@
       };
     }
 
-    async function showChildParentVerification(userSession, expectedAuthVersion = authStateVersion) {
-      if (expectedAuthVersion !== authStateVersion) return;
+    async function showChildParentVerification(userSession) {
       let modal = document.getElementById('child-parent-verification-modal');
       if (!modal) {
         modal = document.createElement('div');
@@ -2067,25 +2049,21 @@
         const status = document.createElement('p'); status.id = 'child-parent-verification-status'; status.setAttribute('role','status'); status.setAttribute('aria-live','polite'); status.style.minHeight = '22px';
         form.append(input, submit, resend, status); card.append(heading, copy, form); modal.append(card); document.body.append(modal);
         resend.addEventListener('click', async () => {
-          if (expectedAuthVersion !== authStateVersion) return;
           resend.disabled = true; status.textContent = 'Requesting a new code…';
-          try { const result = await requestBetaApi({ action: 'child.parent.resend' }); if (expectedAuthVersion !== authStateVersion) return; status.textContent = result.message || 'A new code was sent.'; }
+          try { const result = await requestBetaApi({ action: 'child.parent.resend' }); status.textContent = result.message || 'A new code was sent.'; }
           catch (e) { status.textContent = e.message || 'Could not resend the code.'; }
           finally { resend.disabled = false; }
         });
         form.addEventListener('submit', async (event) => {
           event.preventDefault();
-          if (expectedAuthVersion !== authStateVersion) return;
           const code = input.value.trim();
           if (!/^\d{6}$/.test(code)) { status.textContent = 'Enter the six-digit code.'; return; }
           submit.disabled = true; status.textContent = 'Verifying…';
           try {
             const result = await requestBetaApi({ action: 'child.parent.verify', code });
-            if (expectedAuthVersion !== authStateVersion) return;
             status.textContent = result.message || 'Parent email verified.';
             modal.remove();
-            if (expectedAuthVersion !== authStateVersion) return;
-            await signedIn(await awAccount.get(), expectedAuthVersion);
+            await signedIn(await awAccount.get());
             if (user) requestBetaApi({ action: 'security.new-signin' }).catch(e => console.warn('Sign-in alert could not be sent:', e));
           } catch (e) { status.textContent = e.message || 'The code could not be verified.'; }
           finally { submit.disabled = false; }
@@ -2098,130 +2076,87 @@
       $('child-parent-verification-code')?.focus();
     }
 
-    async function signedIn(userSession, version = authStateVersion) {
-      if (version !== authStateVersion) return;
-
-      // A null session is an explicit signed-out state. Clear the previous
-      // account's UI and subscriptions before showing the sign-in screen.
-      if (!userSession) {
-        user = null;
-        profile = {};
-        active = 'global';
-        activePeer = null;
-        allThreads = [];
-        lastDocs = [];
-        blockedUsers = [];
-        mutedThreads = [];
-        starredMessages = [];
-        archivedThreads = [];
-        try { renderMessages([]); renderThreads([]); } catch (_) {}
-        if (unsubRealtime) { try { unsubRealtime(); } catch (_) {} unsubRealtime = null; }
-        if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
-        if (typingExpiryTimer) { clearInterval(typingExpiryTimer); typingExpiryTimer = null; }
-        if (window.OneSignalDeferred) {
-          OneSignalDeferred.push(async (OneSignal) => {
-            try { await OneSignal.logout(); } catch (_) {}
-          });
-        }
-        $('welcome-screen')?.classList.remove('hidden');
-        $('login')?.classList.add('hidden');
-        $('app')?.classList.add('hidden');
-        $('child-parent-verification-modal')?.remove();
-        return;
-      }
-
+    async function signedIn(userSession) {
       let activeSession = userSession;
-      const sessionUserId = activeSession.$id;
       let childStatus = { child: false };
-      try {
-        childStatus = await requestBetaApi({ action: 'child.verify' });
-        if (version !== authStateVersion) return;
-      } catch (verificationError) {
-        if (version !== authStateVersion) return;
+      try { childStatus = await requestBetaApi({ action: 'child.verify' }); }
+      catch (verificationError) {
         console.warn('Child-account status check unavailable:', verificationError);
       }
       if (childStatus.child === true) {
-        if (childStatus.parentVerified !== true) {
-          if (version === authStateVersion) await showChildParentVerification(activeSession, version);
-          return;
-        }
+        if (childStatus.parentVerified !== true) { await showChildParentVerification(activeSession); return; }
         if (String(activeSession.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid')) {
           try {
             const migrated = await requestBetaApi({ action: 'child.auth.migrate' });
-            if (version !== authStateVersion) return;
             if (migrated.migrated) {
               activeSession = await awAccount.get();
-              if (version !== authStateVersion) return;
-              if (activeSession.$id !== sessionUserId) return;
               setStatus('auth-status', 'Sign-in updated. From next time, use your parent or guardian email address and your own password.');
             }
           } catch (migrationError) {
-            if (version !== authStateVersion) return;
             console.warn('Child sign-in email migration needs attention:', migrationError);
             setStatus('auth-status', migrationError.message || 'Your account is still using its previous sign-in. Contact support before signing out.', true);
           }
         }
       }
-      if (version !== authStateVersion) return;
       user = activeSession;
       if (user && childStatus.child !== true && !user.emailVerification) {
         try {
           await awAccount.createVerification({
             url: `${window.location.origin}${window.location.pathname}?verify=1`
           });
-          if (version !== authStateVersion) return;
         } catch (verificationError) {
-          if (version !== authStateVersion) return;
           console.warn('Could not send email verification link:', verificationError);
         }
-        if (version !== authStateVersion) return;
         try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
-        if (version !== authStateVersion) return;
         user = null;
-        if (unsubRealtime) { try { unsubRealtime(); } catch (_) {} unsubRealtime = null; }
         $('welcome-screen').classList.add('hidden');
         $('login').classList.remove('hidden');
         $('app').classList.add('hidden');
+        if (unsubRealtime) { unsubRealtime(); unsubRealtime = null; }
         setStatus('auth-status', 'Please verify your email address. Check your inbox for the verification link.', true);
         return;
       }
-      if (version !== authStateVersion) return;
       if (user && window.OneSignalDeferred) {
         OneSignalDeferred.push((OneSignal) => OneSignal.login(user.$id));
       }
+      if (!user) {
+        $('welcome-screen').classList.remove('hidden');
+        $('login').classList.add('hidden');
+        $('app').classList.add('hidden');
+        if (unsubRealtime) { unsubRealtime(); unsubRealtime = null; }
+        return;
+      }
+
       $('welcome-screen').classList.add('hidden');
       $('login').classList.add('hidden');
       $('app').classList.remove('hidden');
+
       loadLocalPrefs();
 
       let saved = {};
       try {
-        saved = await awDb.getDocument(DB_ID, 'publicProfiles', sessionUserId);
-        if (version !== authStateVersion || user?.$id !== sessionUserId) return;
+        saved = await awDb.getDocument(DB_ID, 'publicProfiles', user.$id);
       } catch (_) {
-        if (version !== authStateVersion || user?.$id !== sessionUserId) return;
-        const fallbackName = activeSession.name || (activeSession.email ? activeSession.email.split('@')[0] : 'Member');
-        saved = await upsertDoc(DB_ID, 'publicProfiles', sessionUserId, {
-          uid: sessionUserId, name: fallbackName, avatar: '🙂'
+        const fallbackName = user.name || (user.email ? user.email.split('@')[0] : 'Member');
+        saved = await upsertDoc(DB_ID, 'publicProfiles', user.$id, {
+          uid: user.$id,
+          name: fallbackName,
+          avatar: '🙂'
         }).catch(() => ({ name: fallbackName, avatar: '🙂' }));
-        if (version !== authStateVersion || user?.$id !== sessionUserId) return;
       }
 
-      const fallbackName = activeSession.name || (activeSession.email ? activeSession.email.split('@')[0] : 'You');
+      const fallbackName = user.name || (user.email ? user.email.split('@')[0] : 'You');
       profile = {
         name: saved.name || saved.displayName || fallbackName,
         avatar: saved.avatar || saved.memoji || '🙂'
       };
       try {
         const accountPrefs = await awAccount.getPrefs();
-        if (version !== authStateVersion) return;
         $('profile-email-updates').checked = accountPrefs.emailUpdates === true;
       } catch (_) {
-        if (version !== authStateVersion) return;
         $('profile-email-updates').checked = false;
       }
 
-      if (version !== authStateVersion || user?.$id !== sessionUserId) return;
       $('display-name').value = profile.name;
       $('profile-memoji').value = profile.avatar;
       $('self-name').textContent = profile.name;
@@ -2229,7 +2164,6 @@
       renderMemojiPicker(profile.avatar);
       refreshBetaStatus();
 
-      if (version !== authStateVersion || user?.$id !== sessionUserId) return;
       startRealtimeSubscription();
       loadStatuses();
       loadThreads();
@@ -2246,45 +2180,7 @@
       }
     }
 
-    async function reconcileAuthSession() {
-      if (!user || authReconcileInFlight) return;
-      authReconcileInFlight = true;
-      const checkedUserId = user.$id;
-      const checkedVersion = authStateVersion;
-      try {
-        const currentSession = await awAccount.get();
-        if (checkedVersion !== authStateVersion || user?.$id !== checkedUserId) return;
-        if (currentSession.$id !== checkedUserId) {
-          const nextVersion = ++authStateVersion;
-          await signedIn(currentSession, nextVersion);
-        }
-      } catch (error) {
-        if (checkedVersion === authStateVersion && user?.$id === checkedUserId && Number(error?.code) === 401) {
-          const nextVersion = ++authStateVersion;
-          await signedIn(null, nextVersion);
-          setStatus('auth-status', 'Your session expired. Please sign in again.', true);
-        }
-      } finally {
-        authReconcileInFlight = false;
-      }
-    }
-
-    function installAuthSessionWatchers() {
-      if (window.__cbkAuthWatchersInstalled) return;
-      window.__cbkAuthWatchersInstalled = true;
-      window.addEventListener('focus', reconcileAuthSession);
-      window.addEventListener('storage', (event) => {
-        // Appwrite's browser session key is shared by tabs on the same origin.
-        if (event.key && (event.key.startsWith('a_session_') || event.key.includes('6af69d7f00178e3e64c2'))) {
-          reconcileAuthSession();
-        }
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) reconcileAuthSession();
-      });
-    }
-
-        const INSTALL_GUIDES = {
+    const INSTALL_GUIDES = {
       android: {
         options: [{ id: 'chrome', name: 'Chrome (Android 10+)' }, { id: 'samsung', name: 'Samsung Internet' }, { id: 'edge', name: 'Microsoft Edge' }],
         steps: {
@@ -2614,18 +2510,12 @@
 
     $('delete-account-btn').addEventListener('click', async () => {
       if (!user || !confirm('Are you sure? This will remove your profile and sign you out.')) return;
-      const deleteVersion = ++authStateVersion;
-      const deletingUserId = user.$id;
-      await signedIn(null, deleteVersion);
       try {
-        await awDb.deleteDocument(DB_ID, 'publicProfiles', deletingUserId).catch(() => {});
-        if (deleteVersion !== authStateVersion) return;
+        await awDb.deleteDocument(DB_ID, 'publicProfiles', user.$id).catch(() => {});
         await awAccount.deleteSession({ sessionId: 'current' });
-        if (deleteVersion !== authStateVersion) return;
+        signedIn(null);
         showToast('Signed out & profile deleted.');
-      } catch (err) {
-        showToast('Could not complete profile deletion. Please try signing out again.', true);
-      }
+      } catch (err) { showToast('Could not delete profile.', true); }
     });
 
     $('people-form').addEventListener('submit', (e) => { e.preventDefault(); searchPeople($('people-search').value.trim()); });
@@ -2637,13 +2527,8 @@
     $('new-chat').addEventListener('click', () => { $('sidebar').classList.remove('open'); changeView('people'); });
     $('fab-new-chat').addEventListener('click', () => { $('sidebar').classList.remove('open'); changeView('people'); });
     $('logout').addEventListener('click', async () => {
-      const logoutVersion = ++authStateVersion;
-      user = null;
-      if (unsubRealtime) { try { unsubRealtime(); } catch (_) {} unsubRealtime = null; }
-      try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (error) { console.warn('Session sign-out cleanup:', error); }
-      if (logoutVersion !== authStateVersion) return;
-      await signedIn(null, logoutVersion);
-      setStatus('auth-status', 'You have been signed out.');
+      try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
+      signedIn(null);
     });
     $('send').addEventListener('click', () => sendMessage());
     $('message-input').addEventListener('input', scheduleTyping);
@@ -2844,20 +2729,13 @@
     applyTheme();
     setAuthMode('signin');
 
-    // Restore the same Appwrite session safely on main and beta.
     const bootAuthVersion = authStateVersion;
     awAccount.get()
-      .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session, bootAuthVersion); })
+      .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session); })
       .catch((error) => {
-        if (bootAuthVersion !== authStateVersion) {
-          console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
-          return;
-        }
-        if (Number(error?.code) === 401) return signedIn(null, bootAuthVersion);
-        console.warn('Could not restore the Appwrite session because of a network or service error:', error);
-        setStatus('auth-status', 'Could not check your session. Check your connection and reload.', true);
+        if (bootAuthVersion === authStateVersion) return signedIn(null);
+        console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
       });
-    installAuthSessionWatchers();
 
     // === APPWRITE WEBRTC CALLS + CALL HISTORY LOGS ===
     (function () {
