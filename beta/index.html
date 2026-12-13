@@ -2822,21 +2822,7 @@
             btn.style.cssText = 'text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:inherit;cursor:pointer;font-size:14px;';
             btn.onclick = async () => {
               fwdModal.style.display = 'none';
-              await createMessageDoc({
-                convId: c.$id,
-                sender: user.$id,
-                senderName: profile.name || 'User',
-                text: msgData.text || '',
-                image: msgData.image || '',
-                video: msgData.video || '',
-                fileUrl: msgData.fileUrl || '',
-                fileName: msgData.fileName || '',
-                fileSize: msgData.fileSize || '',
-                audio: msgData.audio || '',
-                forwarded: true,
-                deletedFor: []
-              });
-              await awDb.updateDocument(DB_ID, 'conversations', c.$id, { lastMessage: '↪ Forwarded message' }).catch(() => {});
+              await messagingAction('forward', { messageId: msgData.$id, targetConvId: c.$id });
               showToast('Message forwarded!');
             };
             list.appendChild(btn);
