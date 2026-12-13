@@ -1677,14 +1677,17 @@
 
         // Only clear the composer belonging to the conversation that initiated this send.
         if (active === conversationId && user?.$id === currentUserId) {
-          if (textarea.value.trim() === rawText) textarea.value = '';
-          window.cbkClearDraftForThread?.();
-          if (selectedEffect === effectSnapshot) {
-            selectedEffect = '';
-            document.querySelectorAll('.effect-pill').forEach((b) => b.classList.toggle('active', b.dataset.fx === ''));
-            $('effect-picker').classList.add('hidden');
+          const composerUnchanged = textarea.value.trim() === rawText;
+          if (composerUnchanged) {
+            textarea.value = '';
+            window.cbkClearDraftForThread?.();
+            if (selectedEffect === effectSnapshot) {
+              selectedEffect = '';
+              document.querySelectorAll('.effect-pill').forEach((b) => b.classList.toggle('active', b.dataset.fx === ''));
+              $('effect-picker').classList.add('hidden');
+            }
+            if (replySnapshot && reply?.sender === replySnapshot.sender && reply?.text === replySnapshot.text) clearReply();
           }
-          if (replySnapshot && reply?.sender === replySnapshot.sender && reply?.text === replySnapshot.text) clearReply();
           fetchMessages();
         }
       } catch (err) {
