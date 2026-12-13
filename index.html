@@ -943,6 +943,22 @@
       .setEndpoint('https://nyc.cloud.appwrite.io/v1')
       .setProject('6af69d7f00178e3e64c2');
 
+    // Appwrite Analytics — reuse the existing KNet Appwrite client.
+    const { Analytics, Tracking } = Appwrite;
+    const appwriteTracking = new Tracking(
+      new Analytics(awClient),
+      '6b1e6188003a6e759109'
+    );
+    appwriteTracking.start();
+    appwriteTracking.enableAutoDownloadTracking();
+
+    // Keep analytics failures isolated from core app functionality.
+    function trackAppEvent(name, props = {}) {
+      try {
+        Promise.resolve(appwriteTracking.track(name, { props })).catch(() => {});
+      } catch (_) {}
+    }
+
     // KNet is the app's own service layer. It coordinates identity, data, files and server tasks.
     // The infrastructure provider remains an implementation detail behind this interface.
     const KNet = Object.freeze({
@@ -1006,6 +1022,7 @@
       if (execution.status !== 'completed' || Number(execution.responseStatusCode) >= 400 || !result.conversation) {
         throw new Error(result.error || execution.errors || 'Could not create conversation.');
       }
+      trackAppEvent('conversation_created');
       return result.conversation;
     }
     const BUCKET_ID = '6af69e6400039d8f5222';
@@ -1712,6 +1729,9 @@
           effect: effectSnapshot
         });
 
+        const messageType = extra.image ? 'image' : extra.video ? 'video' : extra.fileUrl ? 'file' : extra.audio ? 'audio' : 'text';
+        trackAppEvent('message_sent', { message_type: messageType });
+
         if (conversationId !== 'global') {
           const preview = text ? text.slice(0, 100) : extra.image ? '📷 Photo' : extra.video ? '🎥 Video' : extra.fileUrl ? `📄 ${extra.fileName || 'File'}` : '🎤 Voice note';
           await awDb.updateDocument(DB_ID, 'conversations', conversationId, { lastMessage: preview }).catch(() => {});
@@ -1966,6 +1986,7 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
+          trackAppEvent('child_account_created');
           const childAuthEmail = childCreation.authEmailMode === 'parent' ? parentEmail : await childLoginEmail(username);
           await awAccount.createEmailPasswordSession({ email: childAuthEmail, password });
           const sessionUser = await awAccount.get();
@@ -1981,6 +2002,7 @@
           const wantsEmailUpdates = $('email-updates-optin').checked;
           await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } });
           await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar });
+          trackAppEvent('signup_completed', { account_type: 'standard' });
           await requestBetaApi({ action: 'account.created' }).catch(error => console.warn('Account confirmation email could not be sent:', error));
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
           await awAccount.deleteSession({ sessionId: 'current' });
