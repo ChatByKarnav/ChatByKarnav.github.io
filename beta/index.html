@@ -2172,6 +2172,12 @@
       if (window.__cbkAuthWatchersInstalled) return;
       window.__cbkAuthWatchersInstalled = true;
       window.addEventListener('focus', reconcileAuthSession);
+      window.addEventListener('storage', (event) => {
+        // Appwrite's browser session key is shared by tabs on the same origin.
+        if (event.key && (event.key.startsWith('a_session_') || event.key.includes('6af69d7f00178e3e64c2'))) {
+          reconcileAuthSession();
+        }
+      });
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) reconcileAuthSession();
       });
