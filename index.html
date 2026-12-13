@@ -1035,7 +1035,9 @@
     let unsubRealtime = null;
     let allThreads = [];
     let lastDocs = [];
-    let msgLimit = 50;
+    const MESSAGE_PAGE_SIZE = 50;
+    let hasMoreMessages = true;
+    let isLoadingOlderMessages = false;
     let messageFetchVersion = 0;
     let isInitialLoad = true;
     let unreadBgCount = 0;
@@ -1243,7 +1245,10 @@
     }
 
     function openConversationByObj(thread) {
-      msgLimit = 50;
+      messageFetchVersion++;
+      lastDocs = [];
+      hasMoreMessages = true;
+      isLoadingOlderMessages = false;
       if (typingConversation && typingConversation !== thread.id) stopTyping();
       if (thread.type === 'global') {
         active = 'global'; activePeer = null;
@@ -1390,27 +1395,69 @@
       if (!box || !user || !active) return;
       const conversationId = active;
       const fetchVersion = ++messageFetchVersion;
-      const requestedLimit = msgLimit;
-      const shouldShowLoader = isInitialLoad;
+      const existingDocs = lastDocs.slice();
+      isLoadingOlderMessages = false;
+      const shouldShowLoader = existingDocs.length === 0;
       if (shouldShowLoader) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
 
       try {
         const res = await awDb.listDocuments(DB_ID, 'messages', [
           Query.equal('convId', conversationId),
           Query.orderDesc('$createdAt'),
-          Query.limit(requestedLimit)
+          Query.limit(MESSAGE_PAGE_SIZE)
         ]);
         if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
-        const docs = (res.documents || []).reverse();
-        lastDocs = docs;
+        const newestDocs = (res.documents || []).reverse();
+        hasMoreMessages = existingDocs.length ? (hasMoreMessages || newestDocs.length === MESSAGE_PAGE_SIZE) : newestDocs.length === MESSAGE_PAGE_SIZE;
+        const merged = new Map(existingDocs.map((doc) => [doc.$id, doc]));
+        newestDocs.forEach((doc) => merged.set(doc.$id, doc));
+        lastDocs = Array.from(merged.values()).sort((a, b) => new Date(a.$createdAt || 0) - new Date(b.$createdAt || 0));
         isInitialLoad = false;
-        await markMessagesDeliveredAndRead(docs, conversationId);
+        await markMessagesDeliveredAndRead(newestDocs, conversationId);
         if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
-        renderMessages(docs);
+        renderMessages(lastDocs);
       } catch (error) {
         if (fetchVersion !== messageFetchVersion || active !== conversationId) return;
         console.error('Fetch messages error', error);
         setStatus('chat-status', 'Could not load messages', true);
+      }
+    }
+
+    async function fetchOlderMessages() {
+      const box = $('messages');
+      if (!box || !user || !active || !lastDocs.length || !hasMoreMessages || isLoadingOlderMessages) return;
+      const conversationId = active;
+      const oldestMessageId = lastDocs[0]?.$id;
+      if (!oldestMessageId) return;
+      const fetchVersion = ++messageFetchVersion;
+      isLoadingOlderMessages = true;
+      renderMessages(lastDocs, { preserveScroll: true });
+      try {
+        const res = await awDb.listDocuments(DB_ID, 'messages', [
+          Query.equal('convId', conversationId),
+          Query.orderDesc('$createdAt'),
+          Query.cursorBefore(oldestMessageId),
+          Query.limit(MESSAGE_PAGE_SIZE)
+        ]);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        const olderDocs = (res.documents || []).reverse();
+        const merged = new Map(lastDocs.map((doc) => [doc.$id, doc]));
+        olderDocs.forEach((doc) => merged.set(doc.$id, doc));
+        lastDocs = Array.from(merged.values()).sort((a, b) => new Date(a.$createdAt || 0) - new Date(b.$createdAt || 0));
+        hasMoreMessages = olderDocs.length === MESSAGE_PAGE_SIZE;
+        await markMessagesDeliveredAndRead(olderDocs, conversationId);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        renderMessages(lastDocs, { preserveScroll: true });
+      } catch (error) {
+        if (fetchVersion === messageFetchVersion && active === conversationId) {
+          console.error('Load older messages error', error);
+          showToast('Could not load older messages. Please try again.', true);
+        }
+      } finally {
+        if (fetchVersion === messageFetchVersion && active === conversationId) {
+          isLoadingOlderMessages = false;
+          renderMessages(lastDocs, { preserveScroll: true });
+        }
       }
     }
 
@@ -1448,16 +1495,19 @@
       showToast(exists ? 'Removed from Starred.' : 'Message starred ⭐');
     }
 
-    function renderMessages(docs) {
+    function renderMessages(docs, options = {}) {
       const box = $('messages'); if (!box) return;
+      const previousHeight = box.scrollHeight;
+      const previousTop = box.scrollTop;
       box.innerHTML = '';
 
-      if (docs.length >= msgLimit) {
+      if (hasMoreMessages && docs.length) {
         const moreBtn = document.createElement('button');
         moreBtn.type = 'button';
         moreBtn.className = 'btn secondary load-more-btn';
-        moreBtn.textContent = 'Load older messages';
-        moreBtn.addEventListener('click', () => { msgLimit += 50; fetchMessages(); });
+        moreBtn.textContent = isLoadingOlderMessages ? 'Loading older messages…' : 'Load older messages';
+        moreBtn.disabled = isLoadingOlderMessages;
+        moreBtn.addEventListener('click', fetchOlderMessages);
         box.appendChild(moreBtn);
       }
 
@@ -1624,7 +1674,8 @@
         row.appendChild(avatar); row.appendChild(wrap); box.appendChild(row);
       });
 
-      box.scrollTop = box.scrollHeight;
+      if (options.preserveScroll) box.scrollTop = previousTop + (box.scrollHeight - previousHeight);
+      else box.scrollTop = box.scrollHeight;
     }
 
     async function sendMessage(extra = {}) {
@@ -1733,7 +1784,6 @@
 
     async function openPrivate(peer) {
       if (!user || !peer?.uid) return;
-      msgLimit = 50;
       try {
         const conv = await createConversationOnServer({
           type: 'private',
