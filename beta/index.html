@@ -502,7 +502,7 @@
       <label class="field" id="auth-email-field"><span>Email address</span>
         <input id="auth-email" type="text" maxlength="254" placeholder="Email address" autocomplete="username" autocapitalize="none">
       </label>
-      <p class="muted" id="child-signin-help" style="font-size:12px;margin:-8px 0 10px;">Child accounts: sign in with your parent or guardian's email address and your own child-account password.</p>
+      <p class="muted" id="child-signin-help" style="font-size:12px;margin:-8px 0 10px;">Child accounts: use your parent or guardian's email address and your own child-account password. Older accounts may use the child username until their sign-in is updated.</p>
       <label class="field">Password <input id="password" type="password" minlength="8" maxlength="100" placeholder="Min 8 characters" autocomplete="current-password"></label>
       <button type="button" id="forgot-password" class="forgot-link">Forgot password?</button>
       <div class="field memoji-wrap">
@@ -1851,7 +1851,8 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
-          await awAccount.createEmailPasswordSession({ email: parentEmail, password });
+          const childAuthEmail = childCreation.authEmailMode === 'parent' ? parentEmail : await childLoginEmail(username);
+          await awAccount.createEmailPasswordSession({ email: childAuthEmail, password });
           const sessionUser = await awAccount.get();
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
           setStatus('auth-status', childCreation.emailSent === false ? 'Child account created, but the parent verification email could not be sent. Use Resend code after signing in.' : 'Child account created. The parent or guardian must verify their email before this account can be used.');
