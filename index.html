@@ -1036,6 +1036,7 @@
     let allThreads = [];
     let lastDocs = [];
     let msgLimit = 50;
+    let messageFetchVersion = 0;
     let isInitialLoad = true;
     let unreadBgCount = 0;
     let reply = null;
@@ -1367,19 +1368,47 @@
       }, 2200);
     }
 
-    async function markMessagesDeliveredAndRead(docs) { if(!user||!Array.isArray(docs))return; await Promise.all(docs.filter(m=>m.sender!==user.$id).map(async m=>{const delivered=Array.isArray(m.deliveredTo)?m.deliveredTo:[];const read=Array.isArray(m.readBy)?m.readBy:[];const patch={};if(!delivered.includes(user.$id))patch.deliveredTo=[...delivered,user.$id];if(!read.includes(user.$id))patch.readBy=[...read,user.$id];if(Object.keys(patch).length)try{await awDb.updateDocument(DB_ID,'messages',m.$id,patch);Object.assign(m,patch);}catch(e){console.debug('Receipt update skipped:',e?.message||e);}})); }
+    async function markMessagesDeliveredAndRead(docs, conversationId = active) {
+      if (!user || !Array.isArray(docs) || active !== conversationId) return;
+      const currentUserId = user.$id;
+      await Promise.all(docs.filter(m => m.sender !== currentUserId).map(async m => {
+        if (active !== conversationId || user?.$id !== currentUserId) return;
+        const delivered = Array.isArray(m.deliveredTo) ? m.deliveredTo : [];
+        const read = Array.isArray(m.readBy) ? m.readBy : [];
+        const patch = {};
+        if (!delivered.includes(currentUserId)) patch.deliveredTo = [...delivered, currentUserId];
+        if (!read.includes(currentUserId)) patch.readBy = [...read, currentUserId];
+        if (!Object.keys(patch).length) return;
+        try {
+          await awDb.updateDocument(DB_ID, 'messages', m.$id, patch);
+          Object.assign(m, patch);
+        } catch (e) { console.debug('Receipt update skipped:', e?.message || e); }
+      }));
+    }
     async function fetchMessages() {
-      const box = $('messages'); if (!box || !user) return;
-      if (isInitialLoad) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
+      const box = $('messages');
+      if (!box || !user || !active) return;
+      const conversationId = active;
+      const fetchVersion = ++messageFetchVersion;
+      const requestedLimit = msgLimit;
+      const shouldShowLoader = isInitialLoad;
+      if (shouldShowLoader) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
 
       try {
         const res = await awDb.listDocuments(DB_ID, 'messages', [
-          Query.equal('convId', active),
+          Query.equal('convId', conversationId),
           Query.orderDesc('$createdAt'),
-          Query.limit(msgLimit)
+          Query.limit(requestedLimit)
         ]);
-        const docs=(res.documents||[]).reverse(); lastDocs=docs; isInitialLoad=false; await markMessagesDeliveredAndRead(docs); renderMessages(docs);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        const docs = (res.documents || []).reverse();
+        lastDocs = docs;
+        isInitialLoad = false;
+        await markMessagesDeliveredAndRead(docs, conversationId);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        renderMessages(docs);
       } catch (error) {
+        if (fetchVersion !== messageFetchVersion || active !== conversationId) return;
         console.error('Fetch messages error', error);
         setStatus('chat-status', 'Could not load messages', true);
       }
@@ -1601,19 +1630,23 @@
     async function sendMessage(extra = {}) {
       if (!user || sendLock) return;
       const textarea = $('message-input');
+      const conversationId = active;
+      const currentUserId = user.$id;
+      const replySnapshot = reply ? { ...reply } : null;
+      const effectSnapshot = selectedEffect;
       const rawText = textarea.value.trim();
-      const text = reply ? `↪ [${reply.sender}: ${reply.text.slice(0, 30)}] ${rawText}` : rawText;
+      const text = replySnapshot ? `↪ [${replySnapshot.sender}: ${replySnapshot.text.slice(0, 30)}] ${rawText}` : rawText;
       if (!text && !extra.image && !extra.video && !extra.fileUrl && !extra.audio) return;
 
       sendLock = true;
       $('send').disabled = true;
-      if (typingConversation === active) stopTyping();
+      if (typingConversation === conversationId) stopTyping();
 
       try {
         const senderName = profile.name || user.name || 'User';
         await createMessageDoc({
-          convId: active,
-          sender: user.$id,
+          convId: conversationId,
+          sender: currentUserId,
           senderName,
           text,
           image: extra.image || '',
@@ -1623,40 +1656,43 @@
           fileSize: extra.fileSize || '',
           audio: extra.audio || '',
           forwarded: !!extra.forwarded,
-          deletedFor: [], reactions: '{}', deliveredTo: [user.$id], readBy: [user.$id],
-          effect: selectedEffect
+          deletedFor: [], reactions: '{}', deliveredTo: [currentUserId], readBy: [currentUserId],
+          effect: effectSnapshot
         });
 
-        if (active !== 'global') {
+        if (conversationId !== 'global') {
           const preview = text ? text.slice(0, 100) : extra.image ? '📷 Photo' : extra.video ? '🎥 Video' : extra.fileUrl ? `📄 ${extra.fileName || 'File'}` : '🎤 Voice note';
-          await awDb.updateDocument(DB_ID, 'conversations', active, { lastMessage: preview }).catch(() => {});
+          await awDb.updateDocument(DB_ID, 'conversations', conversationId, { lastMessage: preview }).catch(() => {});
 
           try {
-            const conv = await awDb.getDocument(DB_ID, 'conversations', active);
+            const conv = await awDb.getDocument(DB_ID, 'conversations', conversationId);
             const members = conv.members || [];
             const mutedBy = conv.mutedBy || [];
             const title = conv.isGroup ? `${conv.name || 'Group'}: ${senderName}` : senderName;
             members.forEach((uid) => {
-              if (uid !== user.$id && !mutedBy.includes(uid)) {
-                window.sendBackgroundPush?.(uid, title, preview);
-              }
+              if (uid !== currentUserId && !mutedBy.includes(uid)) window.sendBackgroundPush?.(uid, title, preview);
             });
           } catch (_) {}
         }
 
-        textarea.value = '';
-        window.cbkClearDraftForThread?.();
-        selectedEffect = '';
-        document.querySelectorAll('.effect-pill').forEach((b) => b.classList.toggle('active', b.dataset.fx === ''));
-        $('effect-picker').classList.add('hidden');
-        clearReply();
-        fetchMessages();
+        // Only clear the composer belonging to the conversation that initiated this send.
+        if (active === conversationId && user?.$id === currentUserId) {
+          if (textarea.value.trim() === rawText) textarea.value = '';
+          window.cbkClearDraftForThread?.();
+          if (selectedEffect === effectSnapshot) {
+            selectedEffect = '';
+            document.querySelectorAll('.effect-pill').forEach((b) => b.classList.toggle('active', b.dataset.fx === ''));
+            $('effect-picker').classList.add('hidden');
+          }
+          if (replySnapshot && reply?.sender === replySnapshot.sender && reply?.text === replySnapshot.text) clearReply();
+          fetchMessages();
+        }
       } catch (err) {
         console.error(err);
         showToast(friendlyError(err, 'Message could not be sent. Check your connection and try again.'), true);
       } finally {
         sendLock = false;
-        $('send').disabled = false;
+        if ($('send')) $('send').disabled = false;
       }
     }
     window.sendMessage = sendMessage;
