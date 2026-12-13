@@ -1299,7 +1299,24 @@
       }, 2200);
     }
 
-    async function markMessagesDeliveredAndRead(docs) { if(!user||!Array.isArray(docs))return; await Promise.all(docs.filter(m=>m.sender!==user.$id).map(async m=>{const delivered=Array.isArray(m.deliveredTo)?m.deliveredTo:[];const read=Array.isArray(m.readBy)?m.readBy:[];const patch={};if(!delivered.includes(user.$id))patch.deliveredTo=[...delivered,user.$id];if(!read.includes(user.$id))patch.readBy=[...read,user.$id];if(Object.keys(patch).length)try{if(patch.deliveredTo) await messagingAction('receipt',{messageId:m.$id,receiptType:'delivered'});if(patch.readBy) await messagingAction('receipt',{messageId:m.$id,receiptType:'read'});Object.assign(m,patch);}catch(e){console.debug('Receipt update skipped:',e?.message||e);}})); }
+    async function markMessagesDeliveredAndRead(docs, conversationId = active) {
+      if (!user || !Array.isArray(docs) || active !== conversationId) return;
+      const currentUserId = user.$id;
+      await Promise.all(docs.filter(m => m.sender !== currentUserId).map(async m => {
+        if (active !== conversationId || user?.$id !== currentUserId) return;
+        const delivered = Array.isArray(m.deliveredTo) ? m.deliveredTo : [];
+        const read = Array.isArray(m.readBy) ? m.readBy : [];
+        if (!delivered.includes(currentUserId)) {
+          try { await messagingAction('receipt', { messageId: m.$id, receiptType: 'delivered' }); }
+          catch (e) { console.debug('Delivery receipt skipped:', e?.message || e); }
+        }
+        if (active !== conversationId || user?.$id !== currentUserId) return;
+        if (!read.includes(currentUserId)) {
+          try { await messagingAction('receipt', { messageId: m.$id, receiptType: 'read' }); }
+          catch (e) { console.debug('Read receipt skipped:', e?.message || e); }
+        }
+      }));
+    }
     async function fetchMessages() {
       const box = $('messages'); if (!box || !user) return;
       if (isInitialLoad) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
@@ -1568,19 +1585,23 @@
     async function sendMessage(extra = {}) {
       if (!user || sendLock) return;
       const textarea = $('message-input');
+      const conversationId = active;
+      const currentUserId = user.$id;
+      const replySnapshot = reply ? { ...reply } : null;
+      const effectSnapshot = selectedEffect;
       const rawText = typeof extra.text === 'string' ? extra.text.trim() : textarea.value.trim();
-      const text = reply ? `↪ [${reply.sender}: ${reply.text.slice(0, 30)}] ${rawText}` : rawText;
+      const text = replySnapshot ? `↪ [${replySnapshot.sender}: ${replySnapshot.text.slice(0, 30)}] ${rawText}` : rawText;
       if (!text && !extra.fileId && !extra.image && !extra.video && !extra.fileUrl && !extra.audio) return;
 
       sendLock = true;
       $('send').disabled = true;
-      if (typingConversation === active) stopTyping();
+      if (typingConversation === conversationId) stopTyping();
 
       try {
         const senderName = profile.name || user.name || 'User';
         await createMessageDoc({
-          convId: active,
-          sender: user.$id,
+          convId: conversationId,
+          sender: currentUserId,
           senderName,
           text,
           fileId: extra.fileId || '', mediaType: extra.mediaType || '',
@@ -1589,21 +1610,21 @@
           fileSize: extra.fileSize || '',
           audio: extra.audio || '',
           forwarded: !!extra.forwarded,
-          deletedFor: [], reactions: '{}', deliveredTo: [user.$id], readBy: [user.$id],
-          effect: selectedEffect
+          deletedFor: [], reactions: '{}', deliveredTo: [currentUserId], readBy: [currentUserId],
+          effect: effectSnapshot
         });
 
-        if (active !== 'global') {
-          const preview = text ? text.slice(0, 100) : extra.image ? '📷 Photo' : extra.video ? '🎥 Video' : extra.fileUrl ? `📄 ${extra.fileName || 'File'}` : '🎤 Voice note';
+        if (conversationId !== 'global') {
+          const preview = text ? text.slice(0, 100) : extra.mediaType === 'image' || extra.image ? '📷 Photo' : extra.mediaType === 'video' || extra.video ? '🎥 Video' : extra.mediaType === 'audio' || extra.audio ? '🎤 Voice note' : `📄 ${extra.fileName || 'File'}`;
           // The messaging function updates the conversation preview with the message.
 
           try {
-            const conv = await awDb.getDocument(DB_ID, 'conversations', active);
+            const conv = await awDb.getDocument(DB_ID, 'conversations', conversationId);
             const members = conv.members || [];
             const mutedBy = conv.mutedBy || [];
             const title = conv.isGroup ? `${conv.name || 'Group'}: ${senderName}` : senderName;
             members.forEach((uid) => {
-              if (uid !== user.$id && !mutedBy.includes(uid)) {
+              if (uid !== currentUserId && !mutedBy.includes(uid)) {
                 window.sendBackgroundPush?.(uid, title, preview);
               }
             });
