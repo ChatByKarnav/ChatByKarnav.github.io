@@ -2718,8 +2718,32 @@
 
     document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => changeView(b.dataset.view)));
 
+    window.addEventListener('focus', reconcileAuthSession);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconcileAuthSession(); });
     window.addEventListener('offline', () => $('offline-banner').classList.remove('hidden'));
-    window.addEventListener('online', () => $('offline-banner').classList.add('hidden'));
+    window.addEventListener('online', () => { $('offline-banner').classList.add('hidden'); reconcileAuthSession(); });
+
+    // Reconcile the Appwrite session without logging users out on transient network failures.
+    let authSessionCheckInFlight = false;
+    async function reconcileAuthSession() {
+      if (authSessionCheckInFlight || !navigator.onLine) return;
+      authSessionCheckInFlight = true;
+      const userAtStart = user?.$id || null;
+      try {
+        const session = await awAccount.get();
+        // Restore a session after refresh/reconnection, or handle an account changed in another tab.
+        if ((user?.$id || null) !== session.$id) await signedIn(session);
+      } catch (error) {
+        if (Number(error?.code) === 401 && userAtStart && user?.$id === userAtStart) {
+          // Only a confirmed invalid/expired session clears the signed-in UI.
+          await signedIn(null);
+        } else if (Number(error?.code) !== 401) {
+          console.warn('Session check failed temporarily; keeping the current app state:', error?.message || error);
+        }
+      } finally {
+        authSessionCheckInFlight = false;
+      }
+    }
 
     renderMemojiPicker('🙂');
     applyTheme();
@@ -2729,8 +2753,14 @@
     awAccount.get()
       .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session); })
       .catch((error) => {
-        if (bootAuthVersion === authStateVersion) return signedIn(null);
-        console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
+        if (bootAuthVersion !== authStateVersion) {
+          console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
+        } else if (Number(error?.code) === 401) {
+          return signedIn(null);
+        } else {
+          console.warn('Could not restore the session because the connection/service is unavailable; keeping the signed-out screen:', error?.message || error);
+          setStatus('auth-status', 'Could not check your session. Check your connection and retry.', true);
+        }
       });
 
     // === APPWRITE WEBRTC CALLS + CALL HISTORY LOGS ===
