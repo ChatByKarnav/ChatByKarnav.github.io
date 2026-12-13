@@ -1332,9 +1332,7 @@
     async function pinMessage(message) {
       if (active === 'global') return showToast('Pinning is available in private & group chats.');
       try {
-        await awDb.updateDocument(DB_ID, 'conversations', active, {
-          lastMessage: `📌 ${message.text || 'Pinned Media'}`
-        });
+        await messagingAction('pin', { convId: active, messageId: message.$id });
         $('pinned-text').textContent = `${message.senderName || 'Member'}: ${message.text || 'Media'}`;
         $('pinned-bar').classList.remove('hidden');
         showToast('Message pinned.');
@@ -1461,7 +1459,7 @@
             }
           } else if (confirm('Delete this message for you?')) {
             const updated = [...(message.deletedFor || []), user.$id];
-            await awDb.updateDocument(DB_ID, 'messages', message.$id, { deletedFor: updated });
+            await messagingAction('deleteForMe', { messageId: message.$id });
             showToast('Deleted for you.');
             fetchMessages();
           }
