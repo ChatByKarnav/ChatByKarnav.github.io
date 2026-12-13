@@ -2620,25 +2620,15 @@
       if (!user || !confirm('Are you sure? This will remove your profile and sign you out.')) return;
       const deleteVersion = ++authStateVersion;
       const deletingUserId = user.$id;
-      user = null;
-      if (unsubRealtime) { try { unsubRealtime(); } catch (_) {} unsubRealtime = null; }
+      await signedIn(null, deleteVersion);
       try {
         await awDb.deleteDocument(DB_ID, 'publicProfiles', deletingUserId).catch(() => {});
         if (deleteVersion !== authStateVersion) return;
         await awAccount.deleteSession({ sessionId: 'current' });
         if (deleteVersion !== authStateVersion) return;
-        await signedIn(null, deleteVersion);
         showToast('Signed out & profile deleted.');
       } catch (err) {
-        if (deleteVersion === authStateVersion) {
-          try {
-            const currentSession = await awAccount.get();
-            if (deleteVersion === authStateVersion) await signedIn(currentSession, deleteVersion);
-          } catch (_) {
-            if (deleteVersion === authStateVersion) await signedIn(null, deleteVersion);
-          }
-        }
-        showToast('Could not complete profile deletion.', true);
+        showToast('Could not complete profile deletion. Please try signing out again.', true);
       }
     });
 
@@ -2864,8 +2854,13 @@
     awAccount.get()
       .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session, bootAuthVersion); })
       .catch((error) => {
-        if (bootAuthVersion === authStateVersion) return signedIn(null, bootAuthVersion);
-        console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
+        if (bootAuthVersion !== authStateVersion) {
+          console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
+          return;
+        }
+        if (Number(error?.code) === 401) return signedIn(null, bootAuthVersion);
+        console.warn('Could not restore the Appwrite session because of a network or service error:', error);
+        setStatus('auth-status', 'Could not check your session. Check your connection and reload.', true);
       });
     installAuthSessionWatchers();
 
