@@ -1646,9 +1646,23 @@
       return members.map((uid) => Permission.read(Role.user(uid)));
     }
 
+    const CHAT_ATTACHMENT_MAX_BYTES = 50 * 1000 * 1000;
+    const CHAT_ATTACHMENT_ALLOWED_NAME = /\.(png|jpe?g|gif|webp|mp4|webm|mov|mp3|wav|m4a|ogg|pdf|txt|csv|docx?|xlsx?|pptx?)$/i;
+
+    function validateChatAttachment(file) {
+      if (!(file instanceof File)) return 'Choose a valid file.';
+      if (file.size <= 0) return 'This file is empty.';
+      if (file.size > CHAT_ATTACHMENT_MAX_BYTES) return 'File must be under 50 MB.';
+      if (!CHAT_ATTACHMENT_ALLOWED_NAME.test(file.name || '')) {
+        return 'This file type is not supported. Share an image, video, audio file, PDF, text, CSV, or Office document.';
+      }
+      return '';
+    }
+
     async function uploadAndSendFile(file) {
       if (!file) return;
-      if (file.size > 50 * 1000 * 1000) return showToast('File must be under 50 MB.', true);
+      const validationError = validateChatAttachment(file);
+      if (validationError) return showToast(validationError, true);
       showToast(`Uploading ${file.name}…`);
       try {
         const permissions = await getChatFilePermissions();
