@@ -1679,10 +1679,6 @@
       const currentUserId = user.$id;
       const replySnapshot = reply ? { ...reply } : null;
       const effectSnapshot = selectedEffect;
-      const conversationId = active;
-      const currentUserId = user.$id;
-      const replySnapshot = reply ? { ...reply } : null;
-      const effectSnapshot = selectedEffect;
       const rawText = textarea.value.trim();
       const text = replySnapshot ? `↪ [${replySnapshot.sender}: ${replySnapshot.text.slice(0, 30)}] ${rawText}` : rawText;
       if (!text && !extra.fileId && !extra.image && !extra.video && !extra.fileUrl && !extra.audio) return;
