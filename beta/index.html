@@ -2591,15 +2591,43 @@
     });
     window.addEventListener('pagehide', stopTyping);
 
+    window.addEventListener('focus', reconcileAuthSession);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconcileAuthSession(); });
     window.addEventListener('offline', () => $('offline-banner').classList.remove('hidden'));
-    window.addEventListener('online', () => $('offline-banner').classList.add('hidden'));
+    window.addEventListener('online', () => { $('offline-banner').classList.add('hidden'); reconcileAuthSession(); });
+
+    // Reconcile the Appwrite session without logging users out on transient network failures.
+    let authSessionCheckInFlight = false;
+    async function reconcileAuthSession() {
+      if (authSessionCheckInFlight || !navigator.onLine) return;
+      authSessionCheckInFlight = true;
+      const userAtStart = user?.$id || null;
+      try {
+        const session = await awAccount.get();
+        // Restore a session after refresh/reconnection, or handle an account changed in another tab.
+        if ((user?.$id || null) !== session.$id) await signedIn(session);
+      } catch (error) {
+        if (Number(error?.code) === 401 && userAtStart && user?.$id === userAtStart) {
+          // Only a confirmed invalid/expired session clears the signed-in UI.
+          await signedIn(null);
+        } else if (Number(error?.code) !== 401) {
+          console.warn('Session check failed temporarily; keeping the current app state:', error?.message || error);
+        }
+      } finally {
+        authSessionCheckInFlight = false;
+      }
+    }
 
     renderMemojiPicker('🙂');
     applyTheme();
     setAuthMode('signin');
 
-    // Boot Appwrite Auth Session Check
-    awAccount.get().then(signedIn).catch(() => signedIn(null));
+    // Boot Appwrite Auth Session Check: only a confirmed 401 is treated as an expired session.
+    awAccount.get().then(signedIn).catch((error) => {
+      if (Number(error?.code) === 401) return signedIn(null);
+      console.warn('Could not restore the session because the connection/service is unavailable:', error?.message || error);
+      setStatus('auth-status', 'Could not check your session. Check your connection and retry.', true);
+    });
 
     // === APPWRITE WEBRTC CALLS + CALL HISTORY LOGS ===
     (function () {
