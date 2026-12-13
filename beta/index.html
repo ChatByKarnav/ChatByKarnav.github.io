@@ -951,6 +951,15 @@
       }
       return result.conversation;
     }
+
+    async function messagingAction(action, payload = {}) {
+      const jwt = await awAccount.createJWT();
+      const execution = await awFunctions.createExecution({ functionId: 'create-private-chat', body: JSON.stringify({ action, ...payload, userJwt: jwt.jwt }), async: false, xpath: '/', method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      let result; try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) { throw new Error('Messaging service returned an invalid response.'); }
+      if (execution.status !== 'completed' || Number(execution.responseStatusCode) >= 400 || result.ok === false) throw new Error(result.error || execution.errors || 'Messaging action failed.');
+      return result;
+    }
+
     const BUCKET_ID = '6af69e6400039d8f5222';
     const profilePermissions = (uid) => [Permission.read(Role.users()), Permission.update(Role.user(uid)), Permission.delete(Role.user(uid))];
     const memberPermissions = (members = [], ownerId = '') => { const ids=[...new Set([...(Array.isArray(members)?members:[]),ownerId].filter(Boolean))]; return [...ids.map(uid=>Permission.read(Role.user(uid))),...ids.map(uid=>Permission.update(Role.user(uid))),...(ownerId?[Permission.delete(Role.user(ownerId))]:[])]; };
@@ -1020,24 +1029,9 @@
     }
     async function upsertDoc(a, b, c, d) { const colId=d!==undefined?b:a; const docId=d!==undefined?c:b; const data=d!==undefined?d:c; try { return await awDb.updateDocument(DB_ID,colId,docId,data); } catch(e) { if(e.code===404) return await awDb.createDocument(DB_ID,colId,docId,data,permissionsForTableRow(colId,data)); throw e; } }
     async function createMessageDoc(data) {
-      const payload = {
-        convId: data.convId,
-        sender: data.sender,
-        senderName: data.senderName || 'Member',
-        text: data.text || '',
-        image: data.image || '',
-        video: data.video || '',
-        fileUrl: data.fileUrl || '',
-        fileName: data.fileName || '',
-        fileSize: data.fileSize || '',
-        audio: data.audio || '',
-        forwarded: !!data.forwarded,
-        deletedFor: data.deletedFor || [], reactions: data.reactions || '{}', deliveredTo: data.deliveredTo || [data.sender], readBy: data.readBy || [data.sender],
-        effect: ['slam', 'confetti', 'ink'].includes(data.effect) ? data.effect : ''
-      };
-      let members=[]; if(data.convId!=='global'){try{const conv=await awDb.getDocument(DB_ID,'conversations',data.convId);members=conv.members||[];}catch(_){}}
-      const perms=data.convId==='global'?[Permission.read(Role.users()),Permission.update(Role.users()),Permission.delete(Role.user(data.sender))]:memberPermissions(members,data.sender);
-      return await awDb.createDocument(DB_ID,'messages',ID.unique(),payload,perms);
+      const mediaType = data.mediaType || (data.image ? 'image' : data.video ? 'video' : data.audio ? 'audio' : data.fileUrl ? 'file' : '');
+      const result = await messagingAction('send', { convId: data.convId, text: data.text || '', fileId: data.fileId || '', mediaType, fileName: data.fileName || '', fileSize: data.fileSize || '', forwarded: !!data.forwarded, effect: data.effect || '' });
+      return result.message;
     }
 
     function playChime() {
@@ -1280,7 +1274,7 @@
             ? [...new Set([...current, user.$id])]
             : current.filter((uid) => uid !== user.$id);
           if (next.length !== current.length || next.some((uid, i) => uid !== current[i])) {
-            await awDb.updateDocument(DB_ID, 'conversations', convId, { typingUsers: next });
+            await messagingAction('conversationUpdate', { convId, typing: isTyping });
           }
           if (convId === active) showTypingUsers(next);
         } catch (err) { console.debug('Typing status update skipped:', err?.message || err); }
@@ -1309,7 +1303,24 @@
       }, 2200);
     }
 
-    async function markMessagesDeliveredAndRead(docs) { if(!user||!Array.isArray(docs))return; await Promise.all(docs.filter(m=>m.sender!==user.$id).map(async m=>{const delivered=Array.isArray(m.deliveredTo)?m.deliveredTo:[];const read=Array.isArray(m.readBy)?m.readBy:[];const patch={};if(!delivered.includes(user.$id))patch.deliveredTo=[...delivered,user.$id];if(!read.includes(user.$id))patch.readBy=[...read,user.$id];if(Object.keys(patch).length)try{await awDb.updateDocument(DB_ID,'messages',m.$id,patch);Object.assign(m,patch);}catch(e){console.debug('Receipt update skipped:',e?.message||e);}})); }
+    async function markMessagesDeliveredAndRead(docs, conversationId = active) {
+      if (!user || !Array.isArray(docs) || active !== conversationId) return;
+      const currentUserId = user.$id;
+      await Promise.all(docs.filter(m => m.sender !== currentUserId).map(async m => {
+        if (active !== conversationId || user?.$id !== currentUserId) return;
+        const delivered = Array.isArray(m.deliveredTo) ? m.deliveredTo : [];
+        const read = Array.isArray(m.readBy) ? m.readBy : [];
+        if (!delivered.includes(currentUserId)) {
+          try { await messagingAction('receipt', { messageId: m.$id, receiptType: 'delivered' }); }
+          catch (e) { console.debug('Delivery receipt skipped:', e?.message || e); }
+        }
+        if (active !== conversationId || user?.$id !== currentUserId) return;
+        if (!read.includes(currentUserId)) {
+          try { await messagingAction('receipt', { messageId: m.$id, receiptType: 'read' }); }
+          catch (e) { console.debug('Read receipt skipped:', e?.message || e); }
+        }
+      }));
+    }
     async function fetchMessages() {
       const box = $('messages'); if (!box || !user) return;
       if (isInitialLoad) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
@@ -1333,7 +1344,7 @@
       const trimmed = nextText.trim();
       if (!trimmed || trimmed === oldText) return;
       try {
-        await awDb.updateDocument(DB_ID, 'messages', msgId, { text: trimmed });
+        await messagingAction('edit', { messageId: msgId, text: trimmed });
         showToast('Message updated.');
         fetchMessages();
       } catch (err) { showToast('Could not edit message.', true); }
@@ -1342,16 +1353,14 @@
     async function pinMessage(message) {
       if (active === 'global') return showToast('Pinning is available in private & group chats.');
       try {
-        await awDb.updateDocument(DB_ID, 'conversations', active, {
-          lastMessage: `📌 ${message.text || 'Pinned Media'}`
-        });
+        await messagingAction('pin', { convId: active, messageId: message.$id });
         $('pinned-text').textContent = `${message.senderName || 'Member'}: ${message.text || 'Media'}`;
         $('pinned-bar').classList.remove('hidden');
         showToast('Message pinned.');
       } catch (err) { showToast('Could not pin message.', true); }
     }
 
-    async function toggleReaction(message,emoji) { if(!message?.$id||!emoji)return; try{let map={};try{map=typeof message.reactions==='string'?JSON.parse(message.reactions||'{}'):(message.reactions||{});}catch(_){} if(!map||typeof map!=='object'||Array.isArray(map))map={};if(map[user.$id]===emoji)delete map[user.$id];else map[user.$id]=emoji;const value=JSON.stringify(map);await awDb.updateDocument(DB_ID,'messages',message.$id,{reactions:value});message.reactions=value;fetchMessages();}catch(e){showToast(friendlyError(e,'Could not save reaction.'),true);} }
+    async function toggleReaction(message,emoji) { if(!message?.$id||!emoji)return; try{await messagingAction('react',{messageId:message.$id,emoji});fetchMessages();}catch(e){showToast(friendlyError(e,'Could not save reaction.'),true);} }
     function toggleStarMessage(id, msg) {
       const exists = starredMessages.some((s) => s.id === id);
       starredMessages = exists
@@ -1460,18 +1469,18 @@
           if (isMine) {
             const choice = prompt('Type 1 to Delete for Everyone, or 2 to Delete for Me:', '1');
             if (choice === '1') {
-              await awDb.deleteDocument(DB_ID, 'messages', message.$id);
+              await messagingAction('delete', { messageId: message.$id });
               showToast('Deleted for everyone.');
               fetchMessages();
             } else if (choice === '2') {
               const updated = [...(message.deletedFor || []), user.$id];
-              await awDb.updateDocument(DB_ID, 'messages', message.$id, { deletedFor: updated });
+              await messagingAction('deleteForMe', { messageId: message.$id });
               showToast('Deleted for you.');
               fetchMessages();
             }
           } else if (confirm('Delete this message for you?')) {
             const updated = [...(message.deletedFor || []), user.$id];
-            await awDb.updateDocument(DB_ID, 'messages', message.$id, { deletedFor: updated });
+            await messagingAction('deleteForMe', { messageId: message.$id });
             showToast('Deleted for you.');
             fetchMessages();
           }
@@ -1580,43 +1589,46 @@
     async function sendMessage(extra = {}) {
       if (!user || sendLock) return;
       const textarea = $('message-input');
+      const conversationId = active;
+      const currentUserId = user.$id;
+      const replySnapshot = reply ? { ...reply } : null;
+      const effectSnapshot = selectedEffect;
       const rawText = typeof extra.text === 'string' ? extra.text.trim() : textarea.value.trim();
-      const text = reply ? `↪ [${reply.sender}: ${reply.text.slice(0, 30)}] ${rawText}` : rawText;
-      if (!text && !extra.image && !extra.video && !extra.fileUrl && !extra.audio) return;
+      const text = replySnapshot ? `↪ [${replySnapshot.sender}: ${replySnapshot.text.slice(0, 30)}] ${rawText}` : rawText;
+      if (!text && !extra.fileId && !extra.image && !extra.video && !extra.fileUrl && !extra.audio) return;
 
       sendLock = true;
       $('send').disabled = true;
-      if (typingConversation === active) stopTyping();
+      if (typingConversation === conversationId) stopTyping();
 
       try {
         const senderName = profile.name || user.name || 'User';
         await createMessageDoc({
-          convId: active,
-          sender: user.$id,
+          convId: conversationId,
+          sender: currentUserId,
           senderName,
           text,
-          image: extra.image || '',
-          video: extra.video || '',
-          fileUrl: extra.fileUrl || '',
+          fileId: extra.fileId || '', mediaType: extra.mediaType || '',
+          image: extra.image || '', video: extra.video || '', fileUrl: extra.fileUrl || '',
           fileName: extra.fileName || '',
           fileSize: extra.fileSize || '',
           audio: extra.audio || '',
           forwarded: !!extra.forwarded,
-          deletedFor: [], reactions: '{}', deliveredTo: [user.$id], readBy: [user.$id],
-          effect: selectedEffect
+          deletedFor: [], reactions: '{}', deliveredTo: [currentUserId], readBy: [currentUserId],
+          effect: effectSnapshot
         });
 
-        if (active !== 'global') {
-          const preview = text ? text.slice(0, 100) : extra.image ? '📷 Photo' : extra.video ? '🎥 Video' : extra.fileUrl ? `📄 ${extra.fileName || 'File'}` : '🎤 Voice note';
-          await awDb.updateDocument(DB_ID, 'conversations', active, { lastMessage: preview }).catch(() => {});
+        if (conversationId !== 'global') {
+          const preview = text ? text.slice(0, 100) : extra.mediaType === 'image' || extra.image ? '📷 Photo' : extra.mediaType === 'video' || extra.video ? '🎥 Video' : extra.mediaType === 'audio' || extra.audio ? '🎤 Voice note' : `📄 ${extra.fileName || 'File'}`;
+          // The messaging function updates the conversation preview with the message.
 
           try {
-            const conv = await awDb.getDocument(DB_ID, 'conversations', active);
+            const conv = await awDb.getDocument(DB_ID, 'conversations', conversationId);
             const members = conv.members || [];
             const mutedBy = conv.mutedBy || [];
             const title = conv.isGroup ? `${conv.name || 'Group'}: ${senderName}` : senderName;
             members.forEach((uid) => {
-              if (uid !== user.$id && !mutedBy.includes(uid)) {
+              if (uid !== currentUserId && !mutedBy.includes(uid)) {
                 window.sendBackgroundPush?.(uid, title, preview);
               }
             });
@@ -1669,14 +1681,8 @@
       try {
         const permissions = await getChatFilePermissions();
         const uploaded = await awStorage.createFile({ bucketId: BUCKET_ID, fileId: ID.unique(), file, permissions });
-        const fileUrl = `https://nyc.cloud.appwrite.io/v1/storage/buckets/${BUCKET_ID}/files/${uploaded.$id}/view?project=6af69d7f00178e3e64c2`;
-        if (file.type.startsWith('image/')) {
-          await sendMessage({ image: fileUrl });
-        } else if (file.type.startsWith('video/')) {
-          await sendMessage({ video: fileUrl, fileName: file.name });
-        } else {
-          await sendMessage({ fileUrl, fileName: file.name, fileSize: (file.size / 1024).toFixed(0) + ' KB' });
-        }
+        const mediaType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'file';
+        await sendMessage({ fileId: uploaded.$id, mediaType, fileName: file.name, fileSize: (file.size / 1024).toFixed(0) + ' KB' });
         showToast('Sent!');
       } catch (err) {
         console.error('Upload error:', err);
@@ -2582,8 +2588,7 @@
           const file = new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' });
           const permissions = await getChatFilePermissions();
           const uploaded = await awStorage.createFile({ bucketId: BUCKET_ID, fileId: ID.unique(), file, permissions });
-          const audioUrl = `https://nyc.cloud.appwrite.io/v1/storage/buckets/${BUCKET_ID}/files/${uploaded.$id}/view?project=6af69d7f00178e3e64c2`;
-          sendMessage({ audio: audioUrl });
+          sendMessage({ fileId: uploaded.$id, mediaType: 'audio', fileName: file.name, fileSize: (file.size / 1024).toFixed(0) + ' KB' });
         };
         mediaRecorder.start();
         $('voice-toggle').classList.add('recording');
@@ -2979,21 +2984,7 @@
             btn.style.cssText = 'text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:inherit;cursor:pointer;font-size:14px;';
             btn.onclick = async () => {
               fwdModal.style.display = 'none';
-              await createMessageDoc({
-                convId: c.$id,
-                sender: user.$id,
-                senderName: profile.name || 'User',
-                text: msgData.text || '',
-                image: msgData.image || '',
-                video: msgData.video || '',
-                fileUrl: msgData.fileUrl || '',
-                fileName: msgData.fileName || '',
-                fileSize: msgData.fileSize || '',
-                audio: msgData.audio || '',
-                forwarded: true,
-                deletedFor: []
-              });
-              await awDb.updateDocument(DB_ID, 'conversations', c.$id, { lastMessage: '↪ Forwarded message' }).catch(() => {});
+              await messagingAction('forward', { messageId: msgData.$id, targetConvId: c.$id });
               showToast('Message forwarded!');
             };
             list.appendChild(btn);
@@ -3004,15 +2995,17 @@
 
       async function checkInviteLink() {
         const params = new URLSearchParams(window.location.search);
+        const inviteToken = params.get('invite');
         const joinId = params.get('join');
-        if (!joinId || !user) return;
+        if ((!inviteToken && !joinId) || !user) return;
         window.history.replaceState({}, document.title, window.location.pathname);
         try {
+          if (inviteToken) { const accepted = await messagingAction('acceptInvite', { token: inviteToken }); window.history.replaceState({}, document.title, window.location.pathname); await loadThreads(); const c=accepted.conversation; openConversationByObj({id:c.$id,type:'group',avatar:'👥',name:c.name||'Group'}); showToast('Joined group!'); return; }
           const g = await awDb.getDocument(DB_ID, 'conversations', joinId);
           if (!g.isGroup) return showToast('Invalid invite link.', true);
           const wasMember = !!g.members?.includes(user.$id);
           if (!wasMember) {
-            await awDb.updateDocument(DB_ID, 'conversations', joinId, { members: [...(g.members || []), user.$id] });
+            return showToast('This old invite link is no longer supported. Ask a group admin for a new secure invite.', true);
             await createMessageDoc({
               convId: joinId,
               sender: 'system',
@@ -3065,15 +3058,13 @@
           document.getElementById('gm-admin-controls').style.display = isAdmin ? 'flex' : 'none';
 
           document.getElementById('gm-copy-invite').onclick = async () => {
-            const link = `${window.location.origin}${window.location.pathname}?join=${active}`;
-            await navigator.clipboard.writeText(link);
-            showToast('Invite link copied to clipboard!');
+            try { const invite = await messagingAction('createInvite', { convId: active, hours: 24 }); const link = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(invite.token)}`; await navigator.clipboard.writeText(link); showToast('Secure invite link copied! Expires in 24 hours.'); } catch (err) { showToast(err.message || 'Could not create invite.', true); }
           };
 
           document.getElementById('gm-rename').onclick = async () => {
             const newName = prompt('Enter new group name:', g.name || '');
             if (newName && newName.trim()) {
-              await awDb.updateDocument(DB_ID, 'conversations', active, { name: newName.trim() });
+              await messagingAction('conversationUpdate', { convId: active, name: newName.trim() });
               $('title').textContent = newName.trim();
               loadThreads();
               showToast('Group renamed!');
@@ -3098,7 +3089,7 @@
                 prom.textContent = 'Make Admin';
                 prom.style.cssText = 'font-size:11px;padding:4px 8px;border-radius:6px;border:none;background:rgba(10,132,255,0.25);color:#53bdeb;cursor:pointer;';
                 prom.onclick = async () => {
-                  await awDb.updateDocument(DB_ID, 'conversations', active, { admins: [...admins, mUid] });
+                  await messagingAction('groupAdmin', { convId: active, targetUid: mUid, operation: 'promote' });
                   showToast('Promoted to Admin!');
                   openGroupAdminModal();
                 };
@@ -3109,7 +3100,7 @@
               kick.style.cssText = 'font-size:11px;padding:4px 8px;border-radius:6px;border:none;background:rgba(239,68,68,0.25);color:#f87171;cursor:pointer;';
               kick.onclick = async () => {
                 if (confirm('Remove this member from the group?')) {
-                  await awDb.updateDocument(DB_ID, 'conversations', active, { members: g.members.filter((id) => id !== mUid) });
+                  await messagingAction('groupAdmin', { convId: active, targetUid: mUid, operation: 'remove' });
                   showToast('Member removed.');
                   openGroupAdminModal();
                 }
