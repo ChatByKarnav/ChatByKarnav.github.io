@@ -2437,8 +2437,7 @@
           const file = new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' });
           const permissions = await getChatFilePermissions();
           const uploaded = await awStorage.createFile({ bucketId: BUCKET_ID, fileId: ID.unique(), file, permissions });
-          const audioUrl = `https://nyc.cloud.appwrite.io/v1/storage/buckets/${BUCKET_ID}/files/${uploaded.$id}/view?project=6af69d7f00178e3e64c2`;
-          sendMessage({ audio: audioUrl });
+          sendMessage({ fileId: uploaded.$id, mediaType: 'audio', fileName: file.name, fileSize: (file.size / 1024).toFixed(0) + ' KB' });
         };
         mediaRecorder.start();
         $('voice-toggle').classList.add('recording');
