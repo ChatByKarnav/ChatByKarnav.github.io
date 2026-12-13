@@ -499,9 +499,10 @@
       <label class="field hidden" id="child-parent-email-field">Parent/guardian email
         <input id="child-parent-email" type="email" maxlength="254" placeholder="parent@example.com" autocomplete="email">
       </label>
-      <label class="field" id="auth-email-field">Email or child username
-        <input id="auth-email" type="text" maxlength="254" placeholder="Email or child username" autocomplete="username" autocapitalize="none">
+      <label class="field" id="auth-email-field"><span>Email address</span>
+        <input id="auth-email" type="text" maxlength="254" placeholder="Email address" autocomplete="username" autocapitalize="none">
       </label>
+      <p class="muted" id="child-signin-help" style="font-size:12px;margin:-8px 0 10px;">Child accounts: sign in with your parent or guardian's email address and your own child-account password.</p>
       <label class="field">Password <input id="password" type="password" minlength="8" maxlength="100" placeholder="Min 8 characters" autocomplete="current-password"></label>
       <button type="button" id="forgot-password" class="forgot-link">Forgot password?</button>
       <div class="field memoji-wrap">
@@ -1083,8 +1084,8 @@
       $('auth-email-field').classList.toggle('hidden', mode === 'signup' && $('account-kind').value === 'child');
       if (mode !== 'signup') $('email-updates-optin').checked = false;
       updateSignupAccountFields();
-      $('auth-email').placeholder = mode === 'signin' ? 'Email or child username' : 'you@example.com';
-      $('auth-email-field').firstChild.textContent = mode === 'signin' ? 'Email or child username ' : 'Email ';
+      $('auth-email').placeholder = mode === 'signin' ? 'Email address' : 'you@example.com';
+      $('auth-email-field').firstChild.textContent = mode === 'signin' ? 'Email address ' : 'Email ';
       $('auth-email')?.focus();
     }
 
@@ -1838,7 +1839,7 @@
       } else if (!email.includes('@')) {
         username = email.trim();
         if (!/^[a-zA-Z0-9._]{3,20}$/.test(username)) {
-          setStatus('auth-status', 'Enter your email address or child username.', true); return;
+          setStatus('auth-status', 'Enter your email address.', true); return;
         }
         email = await childLoginEmail(username);
       }
@@ -1850,8 +1851,7 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
-          const childEmail = await childLoginEmail(username);
-          await awAccount.createEmailPasswordSession({ email: childEmail, password });
+          await awAccount.createEmailPasswordSession({ email: parentEmail, password });
           const sessionUser = await awAccount.get();
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
           setStatus('auth-status', childCreation.emailSent === false ? 'Child account created, but the parent verification email could not be sent. Use Resend code after signing in.' : 'Child account created. The parent or guardian must verify their email before this account can be used.');
@@ -1877,16 +1877,6 @@
 
         await awAccount.createEmailPasswordSession({ email, password });
         const sessionUser = await awAccount.get();
-        const isChildAccount = String(sessionUser.email || '').endsWith('@child.chatbykarnav.invalid');
-        if (!sessionUser.emailVerification && !isChildAccount) {
-          await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
-          await awAccount.deleteSession({ sessionId: 'current' });
-          user = null;
-          $('welcome-screen').classList.add('hidden');
-          $('login').classList.remove('hidden');
-          setStatus('auth-status', 'Please verify your email first. We have sent you a new verification link.');
-          return;
-        }
         setStatus('auth-status', 'Welcome back.');
         await signedIn(sessionUser);
         if (user) requestBetaApi({ action: 'security.new-signin' }).catch(error => console.warn('Sign-in security alert could not be sent:', error));
@@ -1969,7 +1959,7 @@
             const result = await requestBetaApi({ action: 'child.parent.verify', code });
             status.textContent = result.message || 'Parent email verified.';
             modal.remove();
-            await signedIn(userSession);
+            await signedIn(await awAccount.get());
             if (user) requestBetaApi({ action: 'security.new-signin' }).catch(e => console.warn('Sign-in alert could not be sent:', e));
           } catch (e) { status.textContent = e.message || 'The code could not be verified.'; }
           finally { submit.disabled = false; }
@@ -1983,24 +1973,29 @@
     }
 
     async function signedIn(userSession) {
-      const isSyntheticChild = String(userSession?.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid');
-      if (isSyntheticChild) {
-        try {
-          const childStatus = await requestBetaApi({ action: 'child.verify' });
-          if (childStatus.parentVerified !== true) { await showChildParentVerification(userSession); return; }
-        } catch (verificationError) {
-          try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
-          user = null;
-          $('welcome-screen').classList.add('hidden');
-          $('login').classList.remove('hidden');
-          $('app').classList.add('hidden');
-          if (unsubRealtime) { unsubRealtime(); unsubRealtime = null; }
-          setStatus('auth-status', verificationError.message || 'This child account is not registered.', true);
-          return;
+      let activeSession = userSession;
+      let childStatus = { child: false };
+      try { childStatus = await requestBetaApi({ action: 'child.verify' }); }
+      catch (verificationError) {
+        console.warn('Child-account status check unavailable:', verificationError);
+      }
+      if (childStatus.child === true) {
+        if (childStatus.parentVerified !== true) { await showChildParentVerification(activeSession); return; }
+        if (String(activeSession.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid')) {
+          try {
+            const migrated = await requestBetaApi({ action: 'child.auth.migrate' });
+            if (migrated.migrated) {
+              activeSession = await awAccount.get();
+              setStatus('auth-status', 'Sign-in updated. From next time, use your parent or guardian email address and your own password.');
+            }
+          } catch (migrationError) {
+            console.warn('Child sign-in email migration needs attention:', migrationError);
+            setStatus('auth-status', migrationError.message || 'Your account is still using its previous sign-in. Contact support before signing out.', true);
+          }
         }
       }
-      user = userSession;
-      if (user && !user.emailVerification && !String(user.email || '').endsWith('@child.chatbykarnav.invalid')) {
+      user = activeSession;
+      if (user && childStatus.child !== true && !user.emailVerification) {
         try {
           await awAccount.createVerification({
             url: `${window.location.origin}${window.location.pathname}?verify=1`
