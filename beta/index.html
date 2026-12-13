@@ -2465,12 +2465,28 @@
 
     $('delete-account-btn').addEventListener('click', async () => {
       if (!user || !confirm('Are you sure? This will remove your profile and sign you out.')) return;
+      const deleteVersion = ++authStateVersion;
+      const deletingUserId = user.$id;
+      user = null;
+      if (unsubRealtime) { try { unsubRealtime(); } catch (_) {} unsubRealtime = null; }
       try {
-        await awDb.deleteDocument(DB_ID, 'publicProfiles', user.$id).catch(() => {});
+        await awDb.deleteDocument(DB_ID, 'publicProfiles', deletingUserId).catch(() => {});
+        if (deleteVersion !== authStateVersion) return;
         await awAccount.deleteSession({ sessionId: 'current' });
-        signedIn(null);
+        if (deleteVersion !== authStateVersion) return;
+        await signedIn(null, deleteVersion);
         showToast('Signed out & profile deleted.');
-      } catch (err) { showToast('Could not delete profile.', true); }
+      } catch (err) {
+        if (deleteVersion === authStateVersion) {
+          try {
+            const currentSession = await awAccount.get();
+            if (deleteVersion === authStateVersion) await signedIn(currentSession, deleteVersion);
+          } catch (_) {
+            if (deleteVersion === authStateVersion) await signedIn(null, deleteVersion);
+          }
+        }
+        showToast('Could not complete profile deletion.', true);
+      }
     });
 
     $('people-form').addEventListener('submit', (e) => { e.preventDefault(); searchPeople($('people-search').value.trim()); });
