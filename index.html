@@ -1,25 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "431debda-c8c2-49be-811e-785e9c4e73ad",
-        serviceWorkerPath: "OneSignalSDKWorker.js",
-        notifyButton: { enable: false }
-      });
-    });
-
-    window.sendBackgroundPush = async function(targetUid, title, body) {
-      if (!targetUid) return;
-      fetch('https://chatbykarnav-push.karnavgandhi21.workers.dev/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetUid, title, body })
-      }).catch(() => {});
-    };
+    // Push notifications are temporarily disabled while the provider-independent
+    // Web Push backend is being completed and security-tested.
   </script>
   <link rel="manifest" href="./manifest.json">
   <meta name="google-site-verification" content="f6Mth7HadHTq4pLwBLfUezmEBweDzSpRFQXruJh_ItU" />
@@ -1708,15 +1692,6 @@
           const preview = text ? text.slice(0, 100) : extra.image ? '📷 Photo' : extra.video ? '🎥 Video' : extra.fileUrl ? `📄 ${extra.fileName || 'File'}` : '🎤 Voice note';
           await awDb.updateDocument(DB_ID, 'conversations', conversationId, { lastMessage: preview }).catch(() => {});
 
-          try {
-            const conv = await awDb.getDocument(DB_ID, 'conversations', conversationId);
-            const members = conv.members || [];
-            const mutedBy = conv.mutedBy || [];
-            const title = conv.isGroup ? `${conv.name || 'Group'}: ${senderName}` : senderName;
-            members.forEach((uid) => {
-              if (uid !== currentUserId && !mutedBy.includes(uid)) window.sendBackgroundPush?.(uid, title, preview);
-            });
-          } catch (_) {}
         }
 
         // Only clear the composer belonging to the conversation that initiated this send.
@@ -2111,9 +2086,6 @@
         if (unsubRealtime) { unsubRealtime(); unsubRealtime = null; }
         setStatus('auth-status', 'Please verify your email address. Check your inbox for the verification link.', true);
         return;
-      }
-      if (user && window.OneSignalDeferred) {
-        OneSignalDeferred.push((OneSignal) => OneSignal.login(user.$id));
       }
       if (!user) {
         $('welcome-screen').classList.remove('hidden');
@@ -2695,12 +2667,7 @@
     $('cancel-reply').addEventListener('click', clearReply);
     $('theme-toggle').addEventListener('click', setTheme);
     $('notify-toggle').addEventListener('click', () => {
-      if (window.OneSignalDeferred) {
-        OneSignalDeferred.push(async (OneSignal) => {
-          await OneSignal.Notifications.requestPermission();
-          showToast('Push notifications enabled!');
-        });
-      }
+      showToast('Push notifications are temporarily unavailable while secure Web Push setup is completed.');
     });
     $('mobile-back').addEventListener('click', () => $('sidebar').classList.add('open'));
 
@@ -2837,7 +2804,6 @@
         }, callPermissions(user.$id, activePeer.uid));
         activeCallId = callDoc.$id;
 
-        sendBackgroundPush(activePeer.uid, 'Incoming Call 📞', `${profile.name || 'Someone'} is calling you`);
 
         const logDoc = await awDb.createDocument(DB_ID, 'call_logs', ID.unique(), {
           caller: user.$id,
