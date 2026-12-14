@@ -1,6 +1,6 @@
 # ChatByKarnav Web Push migration (staged)
 
-**Status: preparation only. This folder is not active in production.**
+**Status: staged migration. Push is disabled in Main and Beta; this folder is not active in production.**
 
 This migration replaces OneSignal with the browser Web Push API and a Cloudflare Worker. It does not introduce Firebase/FCM, Firestore, a new database, or a new push SaaS.
 
@@ -45,11 +45,11 @@ The US FTC's COPPA FAQ specifically treats push notification device information 
 
 ## Migration / rollback plan
 
-1. Keep OneSignal enabled while the new Worker and service worker are developed and tested on a separate test origin or test account.
+1. OneSignal has been removed from the Main and Beta frontend in this PR. Push remains explicitly disabled until the new Worker and service worker are implemented and tested on a separate test origin or test account.
 2. Test opt-in, opt-out, multiple devices, account switching, parent-consent denial/revocation, muted conversations, closed-tab delivery, expired subscriptions, and notification clicks on Chrome, Firefox, Edge, Safari macOS and iOS home-screen web apps.
 3. Verify no message content or user names appear in push payloads, Worker logs or browser notification previews.
 4. Only after all tests pass, switch Main and Beta together in a separate cutover PR. Keep the OneSignal worker and configuration available for rollback until cutover is verified.
-5. Remove OneSignal app configuration and credentials only after the rollback window and subscription transition are complete.
+5. Do not restore or depend on the deleted OneSignal account. After the Web Push cutover is verified, remove obsolete OneSignal browser registrations/subscriptions using a reviewed cleanup step that does not revoke unrelated browser notification permissions.
 
 ## Current blockers before cutover
 
