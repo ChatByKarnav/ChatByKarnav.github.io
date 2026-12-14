@@ -994,6 +994,7 @@
     let reply = null;
     let sendLock = false;
     let currentAuthMode = 'signin';
+    let authStateVersion = 0;
     let mediaRecorder = null;
     let audioChunks = [];
     let recordTimer = null;
@@ -1820,6 +1821,7 @@
 
     async function handleAuthSubmit(event) {
       event.preventDefault();
+      authStateVersion++;
       const password = $('password').value;
       const avatar = $('memoji-value').value || '🙂';
       const childSignup = currentAuthMode === 'signup' && $('account-kind').value === 'child';
@@ -2386,6 +2388,8 @@
     $('new-chat').addEventListener('click', () => { $('sidebar').classList.remove('open'); changeView('people'); });
     $('fab-new-chat').addEventListener('click', () => { $('sidebar').classList.remove('open'); changeView('people'); });
     $('logout').addEventListener('click', async () => {
+      // Invalidate any older startup/session check before signing out.
+      authStateVersion++;
       try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
       signedIn(null);
     });
@@ -2598,8 +2602,20 @@
     applyTheme();
     setAuthMode('signin');
 
-    // Boot Appwrite Auth Session Check
-    awAccount.get().then(signedIn).catch(() => signedIn(null));
+    // Restore the Appwrite session without allowing an older startup
+    // request to overwrite a newer sign-in or sign-up attempt.
+    const bootAuthVersion = authStateVersion;
+    awAccount.get()
+      .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session); })
+      .catch((error) => {
+        if (bootAuthVersion !== authStateVersion) {
+          console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
+          return;
+        }
+        if (Number(error?.code) === 401) return signedIn(null);
+        console.warn('Could not restore the Appwrite session because of a network or service error:', error);
+        setStatus('auth-status', 'Could not check your session. Check your connection and reload.', true);
+      });
 
     // === APPWRITE WEBRTC CALLS + CALL HISTORY LOGS ===
     (function () {
