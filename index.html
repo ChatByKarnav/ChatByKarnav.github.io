@@ -4,6 +4,16 @@
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+    // Use a stable pseudonymous alias rather than exposing the Appwrite user ID
+    // to OneSignal. If Web Crypto is unavailable, do not register or send a push.
+    window.cbkPushAlias = async function(uid) {
+      if (!uid || !window.crypto?.subtle) return null;
+      const input = new TextEncoder().encode('chatbykarnav:onesignal:v1:' + uid);
+      const digest = await window.crypto.subtle.digest('SHA-256', input);
+      return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    };
+
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: "431debda-c8c2-49be-811e-785e9c4e73ad",
@@ -12,13 +22,24 @@
       });
     });
 
-    window.sendBackgroundPush = async function(targetUid, title, body) {
+    // Notification content is deliberately generic. Never pass message text,
+    // participant names, group names, or other conversation details to OneSignal.
+    window.sendBackgroundPush = async function(targetUid, kind) {
       if (!targetUid) return;
-      fetch('https://chatbykarnav-push.karnavgandhi21.workers.dev/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetUid, title, body })
-      }).catch(() => {});
+      try {
+        const alias = await window.cbkPushAlias(targetUid);
+        if (!alias) return;
+        const isCall = kind === 'call';
+        await fetch('https://chatbykarnav-push.karnavgandhi21.workers.dev/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            targetUid: alias,
+            title: isCall ? 'Incoming call' : 'New message',
+            body: isCall ? 'Someone is calling you.' : 'You have a new message.'
+          })
+        });
+      } catch (_) { /* Push delivery is best-effort and must not interrupt chat. */ }
     };
   </script>
   <link rel="manifest" href="./manifest.json">
@@ -1712,9 +1733,8 @@
             const conv = await awDb.getDocument(DB_ID, 'conversations', conversationId);
             const members = conv.members || [];
             const mutedBy = conv.mutedBy || [];
-            const title = conv.isGroup ? `${conv.name || 'Group'}: ${senderName}` : senderName;
             members.forEach((uid) => {
-              if (uid !== currentUserId && !mutedBy.includes(uid)) window.sendBackgroundPush?.(uid, title, preview);
+              if (uid !== currentUserId && !mutedBy.includes(uid)) window.sendBackgroundPush?.(uid, 'message');
             });
           } catch (_) {}
         }
@@ -2113,7 +2133,10 @@
         return;
       }
       if (user && window.OneSignalDeferred) {
-        OneSignalDeferred.push((OneSignal) => OneSignal.login(user.$id));
+        OneSignalDeferred.push(async (OneSignal) => {
+          const pushAlias = await window.cbkPushAlias(user.$id);
+          if (pushAlias) await OneSignal.login(pushAlias);
+        });
       }
       if (!user) {
         $('welcome-screen').classList.remove('hidden');
@@ -2526,6 +2549,11 @@
       // Invalidate any older startup/session check before signing out.
       authStateVersion++;
       try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
+      if (window.OneSignalDeferred) {
+        OneSignalDeferred.push(async (OneSignal) => {
+          try { await OneSignal.logout(); } catch (_) {}
+        });
+      }
       signedIn(null);
     });
     $('send').addEventListener('click', () => sendMessage());
@@ -2837,7 +2865,7 @@
         }, callPermissions(user.$id, activePeer.uid));
         activeCallId = callDoc.$id;
 
-        sendBackgroundPush(activePeer.uid, 'Incoming Call 📞', `${profile.name || 'Someone'} is calling you`);
+        sendBackgroundPush(activePeer.uid, 'call');
 
         const logDoc = await awDb.createDocument(DB_ID, 'call_logs', ID.unique(), {
           caller: user.$id,
