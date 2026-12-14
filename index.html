@@ -2523,6 +2523,8 @@
     $('new-chat').addEventListener('click', () => { $('sidebar').classList.remove('open'); changeView('people'); });
     $('fab-new-chat').addEventListener('click', () => { $('sidebar').classList.remove('open'); changeView('people'); });
     $('logout').addEventListener('click', async () => {
+      // Invalidate any older startup/session check before signing out.
+      authStateVersion++;
       try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
       signedIn(null);
     });
