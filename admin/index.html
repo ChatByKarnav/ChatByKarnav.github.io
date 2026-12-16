@@ -53,7 +53,8 @@ async function invokeFunction(payload){
  if(!response.ok)throw new Error(execution.message||execution.error||`KNet request failed (${response.status})`);
  return execution;
 }
-const PROTECTED_OWNER_IDS=new Set(['6b1a912c003758a123c7','6af99cdd002ade3288ca']);\nlet adminSession='',currentStatus='pending',applications=[],selected=null; const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT),account=new Appwrite.Account(client); async function getUserJwt(){return (await account.createJWT()).jwt;}
+const PROTECTED_OWNER_IDS=new Set(['6b1a912c003758a123c7','6af99cdd002ade3288ca']);
+let adminSession='',currentStatus='pending',applications=[],selected=null; const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT),account=new Appwrite.Account(client); async function getUserJwt(){return (await account.createJWT()).jwt;}
 const $=id=>document.getElementById(id),say=(id,msg)=>$(id).textContent=msg||'';
 function showLogin(){ $('login').classList.remove('hide');$('dashboard').classList.add('hide');$('logout').classList.add('hide');$('who').textContent=''; }
 function showDashboard(){ $('login').classList.add('hide');$('dashboard').classList.remove('hide');$('logout').classList.remove('hide');$('who').textContent='Administrator'; }
