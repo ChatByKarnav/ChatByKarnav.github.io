@@ -1,6 +1,5 @@
-/* ChatByKarnav Web Push service worker — staged, not registered by the app yet.
- * This file is intentionally isolated until the Cloudflare Worker and consent gate
- * are implemented and tested. It contains no provider SDK and no message content.
+/* ChatByKarnav Web Push service worker.
+ * Displays only generic notification text; message contents are never included.
  */
 self.addEventListener("push", event => {
   let payload = {};

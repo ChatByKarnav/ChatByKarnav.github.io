@@ -1020,6 +1020,8 @@
     ];
 
     let user = null;
+    // Shared, read-only auth bridge for isolated features such as Web Push.
+    window.CBKPushAuth = Object.freeze({ getUser: () => user, createJWT: () => awAccount.createJWT() });
     let profile = {};
     let blockedUsers = [];
     let mutedThreads = [];
@@ -2049,6 +2051,16 @@
     }
 
     async function signedIn(userSession) {
+      // A signed-out state must never attempt JWT creation or child-account checks.
+      if (!userSession) {
+        user = null;
+        window.dispatchEvent(new Event('cbk-auth-state-changed'));
+        $('welcome-screen').classList.remove('hidden');
+        $('login').classList.add('hidden');
+        $('app').classList.add('hidden');
+        if (unsubRealtime) { unsubRealtime(); unsubRealtime = null; }
+        return;
+      }
       let activeSession = userSession;
       let childStatus = { child: false };
       try { childStatus = await requestBetaApi({ action: 'child.verify' }); }
@@ -2071,6 +2083,7 @@
         }
       }
       user = activeSession;
+      window.dispatchEvent(new Event('cbk-auth-state-changed'));
       if (user && childStatus.child !== true && !user.emailVerification) {
         try {
           await awAccount.createVerification({
@@ -2081,6 +2094,7 @@
         }
         try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
         user = null;
+        window.dispatchEvent(new Event('cbk-auth-state-changed'));
         $('welcome-screen').classList.add('hidden');
         $('login').classList.remove('hidden');
         $('app').classList.add('hidden');
