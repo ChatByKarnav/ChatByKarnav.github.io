@@ -1676,7 +1676,7 @@
 
       try {
         const senderName = profile.name || user.name || 'User';
-        await createMessageDoc({
+        const savedMessage = await createMessageDoc({
           convId: conversationId,
           sender: currentUserId,
           senderName,
@@ -1690,6 +1690,11 @@
           deletedFor: [], reactions: '{}', deliveredTo: [currentUserId], readBy: [currentUserId],
           effect: effectSnapshot
         });
+        // Ask the authenticated backend to notify verified conversation members.
+        if (conversationId !== 'global' && savedMessage?.$id) {
+          requestBetaApi({ action: 'message.new', messageId: savedMessage.$id })
+            .catch(err => console.warn('Chat push notification request failed:', err));
+        }
 
         if (conversationId !== 'global') {
           const preview = text ? text.slice(0, 100) : extra.image ? '📷 Photo' : extra.video ? '🎥 Video' : extra.fileUrl ? `📄 ${extra.fileName || 'File'}` : '🎤 Voice note';
