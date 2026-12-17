@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const WORKER = 'https://chatbykarnav-push.karnavgandhi21.workers.dev';
-  const VAPID_PUBLIC_KEY = 'BMqR2kAum8pDyB_FbBGzperuAzk6q2o2hJZRTpxdB9-DYaINUrtaJeUUKLgL967q1ziLjQzkiXfNf2pYCHQmg7c';
+  const VAPID_PUBLIC_KEY = 'BMqR2kAum8pDyB_BfBGzperuAzk6q2o2hJZRTpxdB9-DYaINUrtaJeUUKLgL967q1ziLjQzkiXfNf2pYCHQmg7c';
   const ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
   const PROJECT = '6af69d7f00178e3e64c2';
   const decodeKey = value => {
@@ -10,6 +10,9 @@
     return Uint8Array.from(raw, c => c.charCodeAt(0));
   };
   const setStatus = (node, message) => { if (node) node.textContent = message; };
+  let registration = null;
+  let busy = false;
+
   async function start() {
     const card = document.querySelector('#profile-email-updates')?.closest('.form-card');
     if (!card || document.getElementById('profile-push-toggle')) return;
@@ -26,56 +29,98 @@
       setStatus(status, 'Push notifications are not supported in this browser.');
       return;
     }
-    const client = new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
-    const account = new Appwrite.Account(client);
-    const getJwt = async () => (await account.createJWT()).jwt;
+
+    // Use the app's authenticated Account instance; never create a second session client.
+    const auth = window.CBKPushAuth;
+    if (!auth) {
+      toggle.disabled = true;
+      setStatus(status, 'Sign-in services are still loading. Refresh the page to try again.');
+      return;
+    }
+
     const callWorker = async (path, jwt, subscription) => {
       const response = await fetch(WORKER + path, {
-        method: path === '/unsubscribe' ? 'DELETE' : 'POST',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Appwrite-JWT': jwt },
         body: JSON.stringify(subscription ? { subscription } : {})
       });
-      if (!response.ok) throw new Error('Push service returned ' + response.status);
+      if (!response.ok) {
+        let detail = '';
+        try { detail = (await response.json()).error || ''; } catch (_) {}
+        throw new Error(detail || 'Push service returned ' + response.status);
+      }
       return response.json().catch(() => ({}));
     };
-    try {
-      const current = await account.get();
-      if (!current || !current.$id) throw new Error('Sign in required');
-      const registration = await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
-      const existing = await registration.pushManager.getSubscription();
-      toggle.checked = !!existing;
-      toggle.addEventListener('change', async () => {
+
+    async function refreshForSession() {
+      if (busy) return;
+      const current = auth.getUser();
+      if (!current || !current.$id) {
+        toggle.checked = false;
         toggle.disabled = true;
-        try {
-          const jwt = await getJwt();
-          if (toggle.checked) {
-            const permission = await Notification.requestPermission();
-            if (permission !== 'granted') throw new Error('Allow notifications in your browser to enable them.');
-            const subscription = await registration.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: decodeKey(VAPID_PUBLIC_KEY)
-            });
-            await callWorker('/subscribe', jwt, subscription.toJSON());
-            setStatus(status, 'Push notifications enabled on this device.');
-          } else {
-            const subscription = await registration.pushManager.getSubscription();
-            if (subscription) {
-              await callWorker('/unsubscribe', jwt, subscription.toJSON());
-              await subscription.unsubscribe();
-            }
-            setStatus(status, 'Push notifications disabled on this device.');
-          }
-        } catch (error) {
-          toggle.checked = !toggle.checked;
-          setStatus(status, error.message || 'Could not update push notification settings.');
-        } finally { toggle.disabled = false; }
-      });
-      setStatus(status, existing ? 'Push notifications are enabled on this device.' : 'Push notifications are off on this device.');
-    } catch (error) {
+        setStatus(status, 'Sign in to manage push notifications.');
+        return;
+      }
       toggle.disabled = true;
-      setStatus(status, error.message === 'Sign in required' ? 'Sign in to manage push notifications.' : 'Push setup is unavailable. Please try again later.');
+      setStatus(status, 'Checking push notification settings…');
+      try {
+        registration = await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
+        const existing = await registration.pushManager.getSubscription();
+        if (existing) {
+          // Re-associate an already-consented browser subscription with the signed-in account.
+          const jwt = (await auth.createJWT()).jwt;
+          await callWorker('/subscribe', jwt, existing.toJSON());
+        }
+        toggle.checked = !!existing;
+        setStatus(status, existing ? 'Push notifications are enabled on this device.' : 'Push notifications are off on this device.');
+        toggle.disabled = false;
+      } catch (error) {
+        toggle.checked = false;
+        toggle.disabled = false;
+        setStatus(status, error.message || 'Could not check push notification settings.');
+      }
     }
+
+    toggle.addEventListener('change', async () => {
+      if (busy) return;
+      busy = true;
+      toggle.disabled = true;
+      const enable = toggle.checked;
+      try {
+        const current = auth.getUser();
+        if (!current || !current.$id) throw new Error('Sign in to manage push notifications.');
+        const jwt = (await auth.createJWT()).jwt;
+        registration ||= await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
+        if (enable) {
+          const permission = await Notification.requestPermission();
+          if (permission !== 'granted') throw new Error('Allow notifications in your browser to enable them.');
+          const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeKey(VAPID_PUBLIC_KEY)
+          });
+          await callWorker('/subscribe', jwt, subscription.toJSON());
+          setStatus(status, 'Push notifications enabled on this device.');
+        } else {
+          const subscription = await registration.pushManager.getSubscription();
+          if (subscription) {
+            await callWorker('/unsubscribe', jwt, subscription.toJSON());
+            await subscription.unsubscribe();
+          }
+          setStatus(status, 'Push notifications disabled on this device.');
+        }
+      } catch (error) {
+        toggle.checked = !enable;
+        setStatus(status, error.message || 'Could not update push notification settings.');
+      } finally {
+        busy = false;
+        toggle.disabled = false;
+      }
+    });
+
+    window.addEventListener('cbk-auth-state-changed', refreshForSession);
+    await refreshForSession();
   }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
