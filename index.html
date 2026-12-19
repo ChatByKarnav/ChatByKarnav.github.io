@@ -350,6 +350,15 @@
     .emoji-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-height: 215px; overflow-y: auto; }
     .emoji-pop .emoji-grid button { width: 100%; height: 39px; font-size: 23px; }
     .emoji-pop button:hover { background: var(--glass-subtle); }
+    .sticker-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(390px, calc(100vw - 32px)); padding: 9px; margin-bottom: 8px; max-height: 330px; overflow: hidden; }
+    .sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; max-height: 225px; overflow-y: auto; }
+    .sticker-grid button { min-width: 0; height: 78px; border: 1px solid var(--glass-border); border-radius: 13px; background: var(--glass-subtle); display: grid; place-items: center; padding: 5px; color: var(--text); }
+    .sticker-grid button img { width: 58px; height: 58px; object-fit: contain; }
+    .sticker-grid button span { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .sticker-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px; }
+    .sticker-tabs button { flex: 0 0 auto; border: 1px solid var(--glass-border); background: var(--glass-subtle); color: var(--text); border-radius: 999px; padding: 6px 9px; font-size: 11px; }
+    .sticker-tabs button.active { background: var(--blue-glass); color: white; }
+    .sticker-grid button:hover { background: var(--blue-glass); }
 
     .page { padding: 20px; display: none; overflow: auto; }
     .page.active { display: block; }
@@ -645,6 +654,7 @@
         </div>
         <div class="composer-wrap">
           <div id="emoji-pop" class="emoji-pop hidden"></div>
+          <div id="sticker-pop" class="sticker-pop hidden"></div>
           <div id="effect-picker" class="effect-picker hidden">
             <button type="button" class="effect-pill active" data-fx="">Normal</button>
             <button type="button" class="effect-pill" data-fx="slam">💥 Slam</button>
@@ -657,6 +667,7 @@
           </div>
           <div class="composer">
             <button class="emoji-toggle" id="emoji-toggle" type="button" title="Add emoji">😊</button>
+            <button class="emoji-toggle" id="sticker-toggle" type="button" title="Send a CBK original sticker" aria-label="Send a CBK original sticker">🎨</button>
             <button class="emoji-toggle" id="photo-toggle" type="button" title="Send photo">📷</button>
             <button class="emoji-toggle" id="file-toggle" type="button" title="Send video, PDF, or file">📎</button>
             <input id="file-input" type="file" accept="video/*,application/pdf,.doc,.docx,.zip,.txt,image/*" class="hidden">
@@ -925,6 +936,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="./cbk-stickers.js"></script>
   <script>
     // === KNet Core: ChatByKarnav's unified backend layer ===
     const IS_BETA_SITE = /^\/beta(?:\/|$)/.test(window.location.pathname);
@@ -2769,6 +2781,45 @@
     $('emoji-toggle').addEventListener('click', () => {
       const pop = $('emoji-pop'); const opening = pop.classList.contains('hidden');
       if (opening) renderChatEmojiPicker();
+      pop.classList.toggle('hidden');
+      if (opening) pop.querySelector('input')?.focus();
+    });
+
+    let activeStickerCategory = 'All';
+    function renderStickerPicker() {
+      const pop = $('sticker-pop'); if (!pop || !Array.isArray(window.CBK_STICKERS)) return;
+      pop.innerHTML = '';
+      const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search CBK stickers…'; search.className = 'emoji-search'; search.setAttribute('aria-label', 'Search CBK stickers');
+      const tabs = document.createElement('div'); tabs.className = 'sticker-tabs';
+      const grid = document.createElement('div'); grid.className = 'sticker-grid';
+      const categories = ['All', ...new Set(window.CBK_STICKERS.map(x => x.category))];
+      const render = () => {
+        grid.innerHTML = '';
+        const q = search.value.trim().toLowerCase();
+        window.CBK_STICKERS.filter(x => (activeStickerCategory === 'All' || x.category === activeStickerCategory) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
+          const b = document.createElement('button'); b.type = 'button'; b.title = sticker.name; b.setAttribute('aria-label', 'Send sticker: ' + sticker.name);
+          const img = document.createElement('img'); img.src = sticker.src; img.alt = '';
+          const label = document.createElement('span'); label.textContent = sticker.name;
+          b.append(img, label);
+          b.addEventListener('click', async () => {
+            pop.classList.add('hidden');
+            await sendMessage({ image: sticker.src });
+          });
+          grid.appendChild(b);
+        });
+      };
+      categories.forEach(name => {
+        const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = name === activeStickerCategory ? 'active' : '';
+        tab.addEventListener('click', () => { activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tabs.appendChild(tab);
+      });
+      search.addEventListener('input', render);
+      pop.append(search, tabs, grid); render();
+    }
+    $('sticker-toggle').addEventListener('click', () => {
+      const pop = $('sticker-pop'); const opening = pop.classList.contains('hidden');
+      $('emoji-pop').classList.add('hidden');
+      if (opening) renderStickerPicker();
       pop.classList.toggle('hidden');
       if (opening) pop.querySelector('input')?.focus();
     });
