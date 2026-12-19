@@ -28,6 +28,11 @@ self.addEventListener("notificationclick", event => {
     for (const client of windows) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
         await client.focus();
+        // Only navigate when the notification points somewhere specific; the generic "/" target
+        // must not reload a tab the person is already using.
+        if (new URL(target).pathname !== "/" && "navigate" in client) {
+          try { await client.navigate(target); } catch (_) { await self.clients.openWindow?.(target); }
+        }
         return;
       }
     }

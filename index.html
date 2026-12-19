@@ -941,6 +941,26 @@
     const awStorage = KNet.storage;
     const awFunctions = KNet.functions;
 
+    // Appwrite rate-limits JWT creation, so reuse one JWT for 10 minutes (they last 15).
+    // The cache is cleared whenever a session is created or deleted so accounts never mix.
+    let cachedJwt = null;
+    ['createEmailPasswordSession', 'createSession', 'deleteSession', 'deleteSessions', 'updateRecovery'].forEach((name) => {
+      const original = awAccount[name];
+      if (typeof original !== 'function') return;
+      awAccount[name] = async (...args) => {
+        cachedJwt = null;
+        try { return await original.apply(awAccount, args); }
+        finally { cachedJwt = null; }
+      };
+    });
+    const createRawJwt = awAccount.createJWT.bind(awAccount);
+    awAccount.createJWT = async () => {
+      if (cachedJwt && cachedJwt.expires > Date.now()) return cachedJwt.value;
+      const value = await createRawJwt();
+      cachedJwt = { value, expires: Date.now() + 10 * 60 * 1000 };
+      return value;
+    };
+
     // TablesDB returns row columns inside `data`, while this app's existing
     // features expect document-style fields at the top level. Normalize every
     // read/write result here so private chats, profiles, messages and groups
@@ -1021,7 +1041,8 @@
 
     let user = null;
     // Shared, read-only auth bridge for isolated features such as Web Push.
-    window.CBKPushAuth = Object.freeze({ getUser: () => user, createJWT: () => awAccount.createJWT() });
+    let pushEligible = false; // true only for signed-in, non-child accounts (set in signedIn)
+    window.CBKPushAuth = Object.freeze({ getUser: () => user, createJWT: () => awAccount.createJWT(), canUsePush: () => pushEligible });
     let profile = {};
     let blockedUsers = [];
     let mutedThreads = [];
@@ -1564,6 +1585,7 @@
         const delBtn = document.createElement('button');
         delBtn.type = 'button'; delBtn.className = 'msg-action-btn'; delBtn.textContent = '🗑'; delBtn.title = 'Delete';
         delBtn.addEventListener('click', async () => {
+          try {
           if (isMine) {
             const choice = prompt('Type 1 to Delete for Everyone, or 2 to Delete for Me:', '1');
             if (choice === '1') {
@@ -1571,17 +1593,16 @@
               showToast('Deleted for everyone.');
               fetchMessages();
             } else if (choice === '2') {
-              const updated = [...(message.deletedFor || []), user.$id];
               await messagingAction('deleteForMe', { messageId: message.$id });
               showToast('Deleted for you.');
               fetchMessages();
             }
           } else if (confirm('Delete this message for you?')) {
-            const updated = [...(message.deletedFor || []), user.$id];
             await messagingAction('deleteForMe', { messageId: message.$id });
             showToast('Deleted for you.');
             fetchMessages();
           }
+          } catch (err) { console.error(err); showToast((err && err.message) || 'Could not delete the message.', true); }
         });
         actions.appendChild(delBtn);
 
@@ -1948,8 +1969,12 @@
           const created = await awAccount.create({ userId: ID.unique(), email, password, name: defaultName });
           await awAccount.createEmailPasswordSession({ email, password });
           const wantsEmailUpdates = $('email-updates-optin').checked;
-          await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } });
-          await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar });
+          // These two steps are not critical: the profile is recreated on first sign-in, and a failed
+          // preference save only means no optional emails. Don't let them break sign-up.
+          try { await awAccount.updatePrefs({ prefs: { emailUpdates: wantsEmailUpdates, emailUpdatesConsentAt: wantsEmailUpdates ? new Date().toISOString() : null } }); }
+          catch (prefsError) { console.warn('Could not save email preference:', prefsError); }
+          try { await upsertDoc(DB_ID, 'publicProfiles', created.$id, { uid: created.$id, name: defaultName, avatar }); }
+          catch (profileError) { console.warn('Profile will be created on first sign-in:', profileError); }
           await requestBetaApi({ action: 'account.created' }).catch(error => console.warn('Account confirmation email could not be sent:', error));
           await awAccount.createVerification({ url: `${window.location.origin}${window.location.pathname}?verify=1` });
           await awAccount.deleteSession({ sessionId: 'current' });
@@ -2056,6 +2081,7 @@
     }
 
     async function signedIn(userSession) {
+      pushEligible = false;
       // A signed-out state must never attempt JWT creation or child-account checks.
       if (!userSession) {
         user = null;
@@ -2068,7 +2094,8 @@
       }
       let activeSession = userSession;
       let childStatus = { child: false };
-      try { childStatus = await requestBetaApi({ action: 'child.verify' }); }
+      let childCheckOk = false;
+      try { childStatus = await requestBetaApi({ action: 'child.verify' }); childCheckOk = true; }
       catch (verificationError) {
         console.warn('Child-account status check unavailable:', verificationError);
       }
@@ -2087,6 +2114,7 @@
           }
         }
       }
+      pushEligible = childCheckOk && childStatus.child !== true; // fail closed if the child check was unavailable
       user = activeSession;
       window.dispatchEvent(new Event('cbk-auth-state-changed'));
       if (user && childStatus.child !== true && !user.emailVerification) {
@@ -2989,19 +3017,14 @@
         window.history.replaceState({}, document.title, window.location.pathname);
         try {
           if (inviteToken) { const accepted = await messagingAction('acceptInvite', { token: inviteToken }); window.history.replaceState({}, document.title, window.location.pathname); await loadThreads(); const c=accepted.conversation; openConversationByObj({id:c.$id,type:'group',avatar:'👥',name:c.name||'Group'}); showToast('Joined group!'); return; }
-          const g = await awDb.getDocument(DB_ID, 'conversations', joinId);
+          let g;
+          // Non-members can't read the conversation, so a failed read means an old/invalid link.
+          try { g = await awDb.getDocument(DB_ID, 'conversations', joinId); }
+          catch (_) { return showToast('This old invite link is no longer supported. Ask a group admin for a new secure invite.', true); }
           if (!g.isGroup) return showToast('Invalid invite link.', true);
           const wasMember = !!g.members?.includes(user.$id);
           if (!wasMember) {
             return showToast('This old invite link is no longer supported. Ask a group admin for a new secure invite.', true);
-            await createMessageDoc({
-              convId: joinId,
-              sender: 'system',
-              senderName: 'System',
-              text: `👋 ${profile.name || 'Someone'} joined via invite link`,
-              deletedFor: []
-            });
-            showToast(`Joined "${g.name || 'Group'}"!`);
           }
           await loadThreads();
           openConversationByObj({
