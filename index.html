@@ -694,6 +694,7 @@
 
       <section class="page" id="view-profile">
         <h2>Your profile</h2>
+        <div id="cbk-gems-root" class="form-card" style="margin:16px 0;"></div>
         <p class="muted">Choose what other members can see.</p>
         <form id="profile-form" class="form-card" style="margin-top: 18px;">
           <div class="form-grid">
@@ -2411,6 +2412,8 @@
       return result;
     }
 
+    window.CBKGemsAPI = Object.freeze({ request: (payload, adminSession = '') => requestBetaApi({ ...payload, ...(adminSession ? { adminSession } : {}) }), getUser: () => user });
+
     async function refreshBetaStatus() {
       if (!user) return;
       try {
@@ -3513,6 +3516,7 @@
   </script>
   <script src="/push-client.js" defer></script>
   <script src="./avatar-creator.js" defer></script>
+  <script src="./gems-ui.js" defer></script>
 </body>
 </html>
 
