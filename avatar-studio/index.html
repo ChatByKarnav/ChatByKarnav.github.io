@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10182d"><meta name="robots" content="noindex,follow">
+<title>Avatar Studio · ChatByKarnav</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--bg:#10182d;--panel:#19243b;--line:#344462;--text:#f5f7ff;--muted:#b3bfd5;--blue:#78aaff;--accent:#9b85ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0,#263d69,transparent 42%),radial-gradient(circle at 90% 85%,#3b285c,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#398cff,#9668ff);display:grid;place-items:center;font-weight:900;font-size:22px}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+a{color:#a9caff}.btn{border:1px solid var(--line);border-radius:12px;padding:11px 15px;background:#263653;color:var(--text);font:inherit;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#398cff,#795fff);border-color:transparent;color:white}.btn:hover{filter:brightness(1.12)}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:18px}.panel{background:#19243beF;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px #0003}.panel h2{font-size:18px;margin:0 0 6px}.muted{color:var(--muted)}.preview-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:440px}.preview{width:min( min(66vw,300px),300px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:4px solid #ffffff2b;background:#293b5d;box-shadow:0 18px 50px #0005}.preview img{width:100%;height:100%;object-fit:cover}.preview-label{margin:16px 0 0;color:var(--muted);font-size:13px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:18px}.field{display:block;color:var(--muted);font-size:13px;font-weight:650}.field select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#101a2e;color:var(--text);font:inherit}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}.actions .primary{flex:1}.status{min-height:24px;margin:13px 0 0;font-size:13px;color:#b8d0ff}.hint{font-size:12px;color:var(--muted);margin-top:18px}.file{display:none}.footer{margin:22px 0 0;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:760px){.wrap{padding:14px}.layout{grid-template-columns:1fr}.preview-panel{min-height:330px;order:-1}.preview{width:min(65vw,250px)}.top{align-items:flex-start}.top>.btn{font-size:12px;padding:9px}.panel{padding:17px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="mark">K</div><div><h1>Avatar Studio</h1><p>Make your ChatByKarnav profile yours.</p></div></div><a class="btn" href="../">← Back to ChatByKarnav</a></header>
+<div class="layout">
+<section class="panel"><h2>Design your avatar</h2><p class="muted" style="margin:0">Choose your look, try a surprise design, or upload a picture from your device.</p>
+<div class="controls">
+<label class="field">Skin tone<select id="skin"><option value="#f2c6a0">Warm</option><option value="#8d5524">Deep</option><option value="#c68642">Golden</option><option value="#f1d6c4">Light</option><option value="#e0ac69">Tan</option></select></label>
+<label class="field">Hair colour<select id="hair"><option value="#38251d">Espresso</option><option value="#1d2433">Midnight</option><option value="#8b4b25">Chestnut</option><option value="#d5a12b">Golden</option><option value="#6b5b95">Violet</option><option value="#d95d7b">Rose</option></select></label>
+<label class="field">Hairstyle<select id="style"><option value="short">Short</option><option value="curly">Curly</option><option value="long">Long</option></select></label>
+<label class="field">Shirt colour<select id="shirt"><option value="#3978e8">Ocean blue</option><option value="#8b5cf6">Violet</option><option value="#16a085">Teal</option><option value="#e76f51">Coral</option><option value="#343a40">Charcoal</option></select></label>
+<label class="field" style="grid-column:1/-1">Background<select id="bg"><option value="#b8d9ff">Sky</option><option value="#e5c7ff">Lilac</option><option value="#bcebdc">Mint</option><option value="#ffd6ad">Peach</option><option value="#f3d3d9">Blush</option></select></label>
+</div>
+<div class="actions"><button class="btn" id="random">✨ Surprise me</button><button class="btn" id="upload">📷 Upload photo</button><input class="file" id="file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div class="actions"><button class="btn primary" id="use">Use this avatar in ChatByKarnav</button><button class="btn" id="download">Download SVG</button></div>
+<p class="status" id="status" role="status" aria-live="polite">Your design is saved only when you choose “Use this avatar”.</p>
+<p class="hint">To publish it: choose “Use this avatar”, return to ChatByKarnav, open Profile, and press “Save profile”. Your avatar is not uploaded automatically.</p>
+</section>
+<section class="panel preview-panel"><div class="preview" id="preview"><img id="avatar" alt="Live avatar preview"></div><p class="preview-label">Live preview · 256 × 256</p></section>
+</div>
+<p class="footer">© 2026 ChatByKarnav · Avatar Studio</p>
+</main>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id),ids=['skin','hair','style','shirt','bg'];
+function svg(skin,hair,style,shirt,bg){
+const h=style==='curly'?'<path d="M57 85c-9-30 4-57 33-60 6-12 23-15 34-6 17-6 36 7 35 25 16 12 14 31 6 43l-17-9-7-17c-24 12-50 14-77 5z" fill="'+hair+'"/>':style==='long'?'<path d="M53 91c-10-43 10-72 43-73 34-2 59 23 55 66l-3 64-18 8-5-68c-22 12-50 12-72 2l-2 67-18-9z" fill="'+hair+'"/>':'<path d="M57 87c-8-37 9-64 37-66 31-5 56 15 56 48l-9 18-12-22c-22 10-45 12-68 5z" fill="'+hair+'"/>';
+return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient></defs><rect width="256" height="256" rx="128" fill="url(#g)"/><path d="M37 256c6-52 39-77 91-77s85 25 91 77" fill="'+shirt+'"/><path d="M108 157h40v38c-10 14-30 14-40 0z" fill="'+skin+'"/><ellipse cx="128" cy="111" rx="69" ry="76" fill="'+skin+'"/>'+h+'<ellipse cx="101" cy="116" rx="6" ry="8" fill="#263238"/><ellipse cx="155" cy="116" rx="6" ry="8" fill="#263238"/><path d="M112 146q16 14 32 0" fill="none" stroke="#8d4b50" stroke-width="5" stroke-linecap="round"/></svg>';
+}
+let current='';
+function draw(){current='data:image/svg+xml,'+encodeURIComponent(svg(...ids.map(id=>$(id).value)));$('avatar').src=current;$('status').textContent='Design updated. You can keep editing or use this avatar.';}
+ids.forEach(id=>$(id).addEventListener('change',draw));
+$('random').addEventListener('click',()=>{ids.forEach(id=>{const el=$(id);el.selectedIndex=Math.floor(Math.random()*el.options.length)});draw();});
+$('upload').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5*1024*1024){$('status').textContent='Choose a PNG, JPEG or WebP image under 5 MB.';e.target.value='';return;}try{const bmp=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d'),scale=Math.max(256/bmp.width,256/bmp.height),w=bmp.width*scale,h=bmp.height*scale;ctx.drawImage(bmp,(256-w)/2,(256-h)/2,w,h);bmp.close&&bmp.close();current=c.toDataURL('image/jpeg',.68);if(current.length>60000)throw new Error('Photo is too large after compression.');$('avatar').src=current;$('status').textContent='Photo ready. Choose “Use this avatar” to send it to your profile.';}catch(err){$('status').textContent=err.message||'Could not process this photo.';}e.target.value='';});
+$('use').addEventListener('click',()=>{if(!current.startsWith('data:image/'))return;try{localStorage.setItem('cbk_avatar_studio_draft',current);$('status').textContent='Avatar ready! Return to ChatByKarnav, open Profile, then select Save profile.';}catch(_){$('status').textContent='Could not save the design on this device. Try a smaller image.';}});
+$('download').addEventListener('click',()=>{if(!current.startsWith('data:image/svg+xml,')){$('status').textContent='Uploaded photos can be used in ChatByKarnav, but only illustrated designs can be downloaded as SVG.';return;}const a=document.createElement('a');a.href=current;a.download='chatbykarnav-avatar.svg';document.body.appendChild(a);a.click();a.remove();});
+draw();
+})();
+</script></body></html>
