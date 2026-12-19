@@ -342,8 +342,13 @@
     .send-btn { width: 46px; height: 46px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 16px; background: var(--blue-glass); color: white; font-size: 20px; box-shadow: 0 6px 16px rgba(10, 132, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4); flex-shrink: 0; }
     .send-btn:disabled { opacity: .5; cursor: not-allowed; }
 
-    .emoji-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(360px, calc(100vw - 50px)); padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; }
-    .emoji-pop button { border: 0; background: transparent; border-radius: 10px; width: 42px; height: 42px; font-size: 24px; }
+    .emoji-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(390px, calc(100vw - 32px)); padding: 9px; margin-bottom: 8px; max-height: 310px; overflow: hidden; }
+    .emoji-search { width: 100%; box-sizing: border-box; border: 1px solid var(--glass-border); border-radius: 10px; padding: 9px 11px; background: var(--glass-subtle); color: var(--text); margin-bottom: 7px; }
+    .emoji-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px; }
+    .emoji-pop .emoji-tab { flex: 0 0 auto; width: auto; height: auto; padding: 6px 9px; font-size: 11px; border: 1px solid var(--glass-border); color: var(--text); }
+    .emoji-pop .emoji-tab.active { background: var(--blue-glass); color: white; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-height: 215px; overflow-y: auto; }
+    .emoji-pop .emoji-grid button { width: 100%; height: 39px; font-size: 23px; }
     .emoji-pop button:hover { background: var(--glass-subtle); }
 
     .page { padding: 20px; display: none; overflow: auto; }
@@ -1039,6 +1044,18 @@
       '😺','🐶','🦊','🐼','🐨','🦁','🐸','🐵',
       '🦄','🐲','🤖','👾','👻','👽','🧑‍💻','🥷'
     ];
+
+    const CHAT_EMOJI_CATEGORIES = {
+      Smileys: '😀 😃 😄 😁 😆 😅 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖',
+      People: '👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👨 👩 🧔 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 🧑‍💻 🧑‍🎨 🧑‍🚀 🧑‍🍳 🧑‍🔬 🧑‍🏫 🧑‍🚒 🥷 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟',
+      Animals: '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🦍 🦧 🐔 🐧 🐦 🐤 🐣 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🫏 🐝 🪱 🦋 🐌 🐞 🐜 🪰 🦟 🪲 🪳 🕷️ 🦂 🐢 🐍 🦎 🐙 🦑 🦀 🦞 🦐 🦪 🐠 🐟 🐡 🦈 🐬 🐳 🐋 🐊 🦭 🦦 🦥 🦨 🦘 🦡 🦔 🐾 🦃 🦚 🦜 🦢 🦩 🕊️ 🐇 🐿️ 🦫 🦣 🐉 🐲',
+      Nature: '🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🍄 🪺 🪹 🌾 💐 🌷 🪷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐ 🌟 ✨ ⚡ ☄️ 💥 🔥 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 💧 💦 ☔ ☂️ 🌊',
+      Food: '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🫒 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🍄 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕ 🫖 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉',
+      Activities: '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🏋️ 🤼 🤸 ⛹️ 🤺 🤾 🏌️ 🏇 🧘 🏄 🏊 🚣 🧗 🚴 🚵 🎯 🪂 🎮 🕹️ 🎲 ♟️ 🧩 🧸 🪅 🪩 🎨 🧵 🪡 🧶 🪢 🎼 🎵 🎶 🎤 🎧 🎷 🪗 🎸 🎹 🎺 🎻 🪕 🥁 🪘',
+      Travel: '🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🏍️ 🛵 🚲 🛴 🛞 🚏 🛣️ 🛤️ ⛽ 🚨 🚥 🚦 🛑 🚧 ⚓ 🛟 ⛵ 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🌋 🗻 🏔️ 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🧱 🏘️ 🏚️ 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗼 🗽 ⛪ 🕌 🛕 🕍 ⛩️ 🕋',
+      Objects: '⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 💽 💾 💿 📀 🧮 🎥 🎞️ 📷 📸 📹 📼 🔍 🔎 💡 🔦 🕯️ 🪔 🧯 🛢️ 💸 💵 💴 💶 💷 🪙 💰 💳 🧾 ✉️ 📧 📨 📩 📤 📥 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧷 📌 📍 ✂️ 🖇️ 📎 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 📚 📖 🔖 🧠 💬 🗨️ 🗯️ 💭 💤 🔔 🔕 🎁 🎈 🎉 🎊 🎀 🪄 🪅 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️',
+      Symbols: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤 ✨ 🌟 ⭐ 🔥 ⚡ ☀️ 🌙 ☁️ ☔ ❄️ ☘️ 🌹 🌻 🍀 🎵 🎶 ➕ ➖ ✖️ ➗ ♾️ 💲 ™️ ©️ ®️ 〰️ ➰ ➿ ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 ⬛ ⬜ ◼️ ◻️ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔰 ♻️ ⚜️ 🔱 📛 🚫 ⛔ ❌ ⭕ 💢 🚩 🏳️ 🏴 🏁'
+    };
 
     let user = null;
     // Shared, read-only auth bridge for isolated features such as Web Push.
@@ -2715,18 +2732,45 @@
       $('poll-question').value = ''; $('poll-opt-1').value = ''; $('poll-opt-2').value = ''; $('poll-opt-3').value = '';
     });
 
-    $('emoji-toggle').addEventListener('click', () => {
-      const pop = $('emoji-pop'); pop.innerHTML = '';
-      MEMOJIS.forEach((emoji) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji;
+    let activeEmojiCategory = 'Smileys';
+    function renderChatEmojiPicker() {
+      const pop = $('emoji-pop'); if (!pop) return;
+      pop.innerHTML = '';
+      const search = document.createElement('input');
+      search.type = 'search'; search.placeholder = 'Search emojis…'; search.setAttribute('aria-label', 'Search emojis');
+      search.className = 'emoji-search';
+      const tabs = document.createElement('div'); tabs.className = 'emoji-tabs';
+      const grid = document.createElement('div'); grid.className = 'emoji-grid';
+      const addEmoji = (emoji) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji; b.title = emoji; b.setAttribute('aria-label', 'Insert ' + emoji);
         b.addEventListener('click', () => {
           const input = $('message-input'); const s = input.selectionStart, e = input.selectionEnd;
           input.value = input.value.slice(0, s) + emoji + input.value.slice(e);
           input.focus(); input.setSelectionRange(s + emoji.length, s + emoji.length); pop.classList.add('hidden');
         });
-        pop.appendChild(b);
+        grid.appendChild(b);
+      };
+      const render = () => {
+        grid.innerHTML = '';
+        const q = search.value.trim();
+        const emojis = q
+          ? Object.values(CHAT_EMOJI_CATEGORIES).flatMap(v => v.split(/\\s+/)).filter((v, i, a) => a.indexOf(v) === i && v.includes(q))
+          : (CHAT_EMOJI_CATEGORIES[activeEmojiCategory] || '').split(/\\s+/);
+        emojis.forEach(addEmoji);
+      };
+      Object.keys(CHAT_EMOJI_CATEGORIES).forEach(name => {
+        const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = 'emoji-tab' + (name === activeEmojiCategory ? ' active' : '');
+        tab.addEventListener('click', () => { activeEmojiCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tabs.appendChild(tab);
       });
+      search.addEventListener('input', render);
+      pop.append(search, tabs, grid); render();
+    }
+    $('emoji-toggle').addEventListener('click', () => {
+      const pop = $('emoji-pop'); const opening = pop.classList.contains('hidden');
+      if (opening) renderChatEmojiPicker();
       pop.classList.toggle('hidden');
+      if (opening) pop.querySelector('input')?.focus();
     });
 
     $('cancel-reply').addEventListener('click', clearReply);
