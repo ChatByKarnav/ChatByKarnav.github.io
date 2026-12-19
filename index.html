@@ -1899,7 +1899,7 @@
     function setAvatarContent(element, value) {
       if (!element) return;
       const avatar = String(value || '🙂');
-      if (avatar.startsWith('data:image/svg+xml,')) {
+      if (avatar.startsWith('data:image/')) {
         const image = document.createElement('img');
         image.className = 'avatar-image';
         image.alt = 'Profile avatar';
@@ -3417,6 +3417,7 @@
     })();
   </script>
   <script src="/push-client.js" defer></script>
+  <script src="./avatar-creator.js" defer></script>
 </body>
 </html>
 
