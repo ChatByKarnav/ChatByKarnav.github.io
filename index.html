@@ -1052,8 +1052,17 @@
     async function messagingAction(action, payload = {}) {
       const jwt = await awAccount.createJWT();
       const execution = await awFunctions.createExecution({ functionId: 'create-private-chat', body: JSON.stringify({ action, ...payload, userJwt: jwt.jwt }), async: false, xpath: '/', method: 'POST', headers: { 'Content-Type': 'application/json' } });
-      let result; try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) { throw new Error('Messaging service returned an invalid response.'); }
-      if (execution.status !== 'completed' || Number(execution.responseStatusCode) >= 400 || result.ok === false) throw new Error(result.error || execution.errors || 'Messaging action failed.');
+      let result = {};
+      try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) {}
+      const status = Number(execution.responseStatusCode || 0);
+      if (execution.status !== 'completed' || status >= 400 || result.ok === false) {
+        if (status === 422) throw new Error(result.error || 'Message blocked: profanity, bullying or threatening language was detected. Please rewrite it.');
+        if (result.error) throw new Error(result.error);
+        if (status === 401) throw new Error('Your session expired. Sign in again and retry.');
+        if (status === 403) throw new Error('You do not have permission to perform this messaging action.');
+        if (status >= 500 || execution.status !== 'completed') throw new Error('Messaging service is temporarily unavailable. Your message was not sent. Please retry.');
+        throw new Error('Message could not be accepted. Check the conversation and try again.');
+      }
       return result;
     }
 
