@@ -1,6 +1,6 @@
 # ChatByKarnav Web Push migration (staged)
 
-**Status: staged migration. Push is disabled in Main and Beta; this folder is not active in production.**
+**Status: Web Push is live in Main and Beta as an opt-in profile toggle (`push-client.js`, `push-sw.js`). Child accounts are excluded client-side. The Cloudflare Worker source and the server-side parent-consent gate described below are not in this repository, so they must be confirmed separately.**
 
 This migration replaces OneSignal with the browser Web Push API and a Cloudflare Worker. It does not introduce Firebase/FCM, Firestore, a new database, or a new push SaaS.
 

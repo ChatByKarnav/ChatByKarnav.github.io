@@ -37,6 +37,7 @@
       setStatus(status, 'Sign-in services are still loading. Refresh the page to try again.');
       return;
     }
+    const pushAllowed = () => typeof auth.canUsePush === 'function' && auth.canUsePush() === true;
 
     const callWorker = async (path, jwt, subscription) => {
       const response = await fetch(WORKER + path, {
@@ -59,6 +60,13 @@
         toggle.checked = false;
         toggle.disabled = true;
         setStatus(status, 'Sign in to manage push notifications.');
+        return;
+      }
+      if (!pushAllowed()) {
+        // Child accounts (or accounts whose type could not be verified) never get push.
+        toggle.checked = false;
+        toggle.disabled = true;
+        setStatus(status, 'Push notifications are not available for this account.');
         return;
       }
       toggle.disabled = true;
@@ -86,14 +94,20 @@
       busy = true;
       toggle.disabled = true;
       const enable = toggle.checked;
+      // Safari/iOS only shows the permission prompt if it is requested straight from the tap,
+      // before any await, so start the request here and wait for the answer further down.
+      const permissionRequest = enable && pushAllowed() ? Notification.requestPermission() : null;
       try {
         const current = auth.getUser();
         if (!current || !current.$id) throw new Error('Sign in to manage push notifications.');
+        if (enable && !pushAllowed()) throw new Error('Push notifications are not available for this account.');
+        if (enable) {
+          const permission = await permissionRequest;
+          if (permission !== 'granted') throw new Error('Allow notifications in your browser to enable them.');
+        }
         const jwt = (await auth.createJWT()).jwt;
         registration ||= await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
         if (enable) {
-          const permission = await Notification.requestPermission();
-          if (permission !== 'granted') throw new Error('Allow notifications in your browser to enable them.');
           const subscription = await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: decodeKey(VAPID_PUBLIC_KEY)
