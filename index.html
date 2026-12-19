@@ -3542,6 +3542,34 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) applyStudioAvatar(); });
   })();
 </script>
+<footer class="cbk-site-footer" aria-label="ChatByKarnav site links" style="margin:24px auto 0;padding:24px 22px 20px;width:min(100%,1500px);border-top:1px solid var(--line);background:var(--glass-subtle);color:var(--muted);">
+  <nav aria-label="More ChatByKarnav pages" style="display:flex;justify-content:center;flex-wrap:wrap;gap:18px;font-size:14px;">
+    <a href="./" style="color:var(--blue);">Home</a>
+    <a href="./beta/" style="color:var(--blue);">Beta Lab</a>
+    <a href="./admin/" style="color:var(--blue);">Admin Portal</a>
+    <a href="./avatar-studio/" style="color:var(--blue);font-weight:700;">Avatar Studio</a>
+    <a href="./support.html" style="color:var(--blue);">Support</a>
+    <a href="./privacy.html" style="color:var(--blue);">Privacy</a>
+  </nav>
+  <p style="text-align:center;font-size:12px;margin:16px 0 0;">© 2026 ChatByKarnav. All rights reserved.</p>
+</footer>
+<script>
+(() => {
+  const applyStudioAvatar = () => {
+    let avatar = "";
+    try { avatar = localStorage.getItem("cbk_avatar_studio_draft") || ""; } catch (_) {}
+    if (!avatar || !avatar.startsWith("data:image/")) return;
+    const field = document.getElementById("profile-memoji");
+    if (!field) return;
+    field.value = avatar;
+    const status = document.getElementById("profile-status");
+    if (status) status.textContent = "Avatar Studio design loaded. Select Save profile to publish it.";
+  };
+  window.addEventListener("storage", event => { if (event.key === "cbk_avatar_studio_draft") applyStudioAvatar(); });
+  window.addEventListener("focus", applyStudioAvatar);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyStudioAvatar(); });
+})();
+</script>
   <script src="/push-client.js" defer></script>
   <script src="./avatar-creator.js" defer></script>
   <script src="./gems-ui.js" defer></script>
