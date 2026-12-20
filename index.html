@@ -515,6 +515,15 @@
     body.cbk-reduced-motion *,body.cbk-reduced-motion *:before,body.cbk-reduced-motion *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
     @media(max-width:650px){.cbk-tools-grid{grid-template-columns:1fr}}
   </style>
+  <style id="cbk-purple-text-theme">
+    body { --text:#6d28d9 !important; --muted:#7e22ce !important; --blue:#7c3aed !important; --blue-glass:linear-gradient(135deg,#a78bfa,#7c3aed) !important; --cbk-button-bg:#efe7ff; }
+    body.dark { --text:#d8b4fe !important; --muted:#c4b5fd !important; --blue:#c4b5fd !important; --cbk-button-bg:#302044; }
+    body :where(h1,h2,h3,h4,h5,h6,p,span,strong,b,em,small,label,a,li,summary,legend,button,input,textarea,select,option,td,th) { color:var(--text) !important; }
+    body button, body .btn, body .send-btn { background:var(--cbk-button-bg) !important; color:var(--text) !important; border-color:rgba(124,58,237,.32) !important; }
+    body input, body textarea, body select { caret-color:var(--text); }
+    body input::placeholder, body textarea::placeholder { color:var(--muted) !important; opacity:.8; }
+    body a { text-decoration-color:currentColor; }
+  </style>
 </head>
 <body>
   <div id="offline-banner" class="offline-banner hidden">You are offline. Reconnecting…</div>
@@ -1979,26 +1988,52 @@
       }
     }
 
+    async function prepareProfileAvatarForScreening(value) {
+      if (!String(value || '').startsWith('data:image/')) return value || '🙂';
+      const image = new Image();
+      image.src = value;
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('The profile picture could not be opened for safety screening.')); });
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('The profile picture could not be prepared for safety screening.');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, 256, 256);
+      context.drawImage(image, 0, 0, 256, 256);
+      const checkedImage = canvas.toDataURL('image/jpeg', 0.78);
+      if (checkedImage.length > 110000) throw new Error('The profile picture is too large to screen. Choose a smaller image.');
+      return checkedImage;
+    }
+
     async function saveProfile(event) {
       event.preventDefault();
       if (!user) return;
       const name = $('display-name').value.trim();
+      const bio = $('bio')?.value.trim() || '';
       if (!name) { setStatus('profile-status', 'Display name is required.', true); return; }
       if (name.length > 40) { setStatus('profile-status', 'Display name must be 40 characters or fewer.', true); return; }
+      if (bio.length > 280) { setStatus('profile-status', 'Your bio must be 280 characters or fewer.', true); return; }
 
-      const avatar = $('profile-memoji').value.trim() || '🙂';
+      const rawAvatar = $('profile-memoji').value.trim() || '🙂';
+      const submit = $('profile-form').querySelector('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      setStatus('profile-status', 'Checking your profile name, bio and picture…');
       try {
-        await awAccount.updateName({ name });
-        await upsertDoc(DB_ID, 'publicProfiles', user.$id, {
-          uid: user.$id,
-          name,
-          avatar
-        });
-        profile = { ...profile, name, avatar };
+        const avatar = await prepareProfileAvatarForScreening(rawAvatar);
+        const result = await requestBetaApi({ action: 'profile.save', name, bio, avatar });
+        profile = { ...profile, name, bio, avatar };
         user = { ...user, name };
-        $('self-name').textContent = name; setAvatarContent($('self-avatar'), avatar);
+        $('profile-memoji').value = avatar;
+        $('self-name').textContent = name;
+        if (typeof setAvatarContent === 'function') setAvatarContent($('self-avatar'), avatar);
+        else if (String(avatar).startsWith('data:image/')) {
+          const image = document.createElement('img'); image.className = 'avatar-image'; image.alt = 'Profile avatar'; image.src = avatar; $('self-avatar').replaceChildren(image);
+        } else $('self-avatar').textContent = avatar;
+        setStatus('profile-status', 'Profile saved. AI safety screening approved the update.');
         showToast('Profile saved.');
-      } catch (error) { console.error(error); setStatus('profile-status', 'Could not save profile.', true); }
+      } catch (error) {
+        console.warn('Profile update was not approved or could not be screened:', error?.message || error);
+        setStatus('profile-status', error?.message || 'Profile could not be screened. Your existing profile was not changed.', true);
+      } finally { if (submit) submit.disabled = false; }
     }
 
     async function handleAuthSubmit(event) {
@@ -2249,7 +2284,8 @@
       const fallbackName = user.name || (user.email ? user.email.split('@')[0] : 'You');
       profile = {
         name: saved.name || saved.displayName || fallbackName,
-        avatar: saved.avatar || saved.memoji || '🙂'
+        avatar: saved.avatar || saved.memoji || '🙂',
+        bio: saved.bio || ''
       };
       try {
         const accountPrefs = await awAccount.getPrefs();
@@ -2259,6 +2295,7 @@
       }
 
       $('display-name').value = profile.name;
+      if ($('bio')) $('bio').value = profile.bio || '';
       $('profile-memoji').value = profile.avatar;
       $('self-name').textContent = profile.name;
       setAvatarContent($('self-avatar'), profile.avatar);
