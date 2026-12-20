@@ -80,9 +80,53 @@
   const STORE = window.CBKGemStoreCatalog || {categories:{},items:[]};
   let storeOwned = new Set();
   let storeFilter = 'all';
+  let equippedTheme = '';
+  const THEME_CSS_VARS = ['--bg-gradient','--glass','--glass-strong','--glass-subtle','--glass-border','--bubble','--line','--blue','--blue-glass'];
+  const DEFAULT_THEME_VARS = Object.fromEntries(THEME_CSS_VARS.map(key => [key, getComputedStyle(document.documentElement).getPropertyValue(key)]));
+  const THEME_PALETTES = {
+    'themes-01':['#eaf5ff','#cfe5ff','#d8eaff'], 'themes-02':['#f1eaff','#dfceff','#eadfff'],
+    'themes-03':['#e9fff5','#c9f5df','#d8f8e8'], 'themes-04':['#fff1e8','#ffd9c2','#ffe5d2'],
+    'themes-05':['#fff0f5','#ffd5e5','#ffe1ec'], 'themes-06':['#17152d','#282044','#332653'],
+    'themes-07':['#f4edff','#e3d4ff','#eadfff'], 'themes-08':['#edf8eb','#d4edce','#e0f2dc'],
+    'themes-09':['#fff0fb','#ffd8f4','#ffe5f8'], 'themes-10':['#eaf8ff','#cceeff','#d9f3ff'],
+    'themes-11':['#f8f0e2','#ead9bd','#f1e4ce'], 'themes-12':['#fff0f4','#ffd9e2','#ffe5eb'],
+    'themes-13':['#171329','#292044','#342653'], 'themes-14':['#171b3d','#282f61','#353d78'],
+    'themes-15':['#251634','#3b2451','#4b2d63'], 'themes-16':['#eeeeF2','#dcdce5','#e5e5eb'],
+    'themes-17':['#fff6df','#f6e2ad','#f9ebc9'], 'themes-18':['#e9fffc','#c9f3ec','#d9f8f2'],
+    'themes-19':['#edf2f8','#d9e1ed','#e3eaf3'], 'themes-20':['#edf8ff','#d5efff','#e0f4ff'],
+    'themes-21':['#f8f1e7','#e9dcc8','#f1e7d9'], 'themes-22':['#fff0f8','#ffd9ec','#ffe5f2'],
+    'themes-23':['#171a35','#292e55','#353b69'], 'themes-24':['#fff4df','#ffe2ad','#ffedcc'],
+    'themes-25':['#eaf8ed','#cdebd5','#d9f2df'], 'themes-26':['#fff0f1','#ffd5d9','#ffe2e4'],
+    'themes-27':['#f0f2f7','#dce1ea','#e6e9f0'], 'themes-28':['#eafff7','#c9f3e3','#d9f8ed'],
+    'themes-29':['#f3efff','#ddd3ff','#e8e0ff'], 'themes-30':['#f8efd9','#ead9ad','#f1e4c3']
+  };
+  function applyGemTheme(id) {
+    const palette = THEME_PALETTES[id];
+    if (!palette) return;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--bg-gradient', 'linear-gradient(135deg,' + palette[0] + ',' + palette[1] + ' 58%,' + palette[2] + ')');
+    rootStyle.setProperty('--glass', 'rgba(255,255,255,.48)');
+    rootStyle.setProperty('--glass-strong', 'rgba(255,255,255,.78)');
+    rootStyle.setProperty('--glass-subtle', 'rgba(255,255,255,.28)');
+    rootStyle.setProperty('--glass-border', 'rgba(124,58,237,.22)');
+    rootStyle.setProperty('--bubble', 'rgba(255,255,255,.78)');
+    rootStyle.setProperty('--line', 'rgba(124,58,237,.18)');
+    rootStyle.setProperty('--blue', '#7c3aed');
+    rootStyle.setProperty('--blue-glass', 'linear-gradient(135deg,#a78bfa,#7c3aed)');
+    document.body.dataset.cbkGemTheme = id;
+  }
+  function restoreGemTheme() {
+    if (equippedTheme && storeOwned.has(equippedTheme)) applyGemTheme(equippedTheme);
+    else {
+      document.body.removeAttribute('data-cbk-gem-theme');
+      THEME_CSS_VARS.forEach(key => document.documentElement.style.setProperty(key, DEFAULT_THEME_VARS[key]));
+    }
+  }
   async function loadStore() {
     const data = await api('gems.store.list');
     storeOwned = new Set(data.owned || []);
+    equippedTheme = String(data.equippedTheme || '');
+    restoreGemTheme();
     $('cbk-gems-store-filters').innerHTML = '<button type="button" class="btn secondary" data-store-filter="all">All (150)</button>' + Object.entries(STORE.categories).map(([id,label]) => '<button type="button" class="btn secondary" data-store-filter="'+esc(id)+'">'+esc(label)+'</button>').join('');
     renderStore();
   }
@@ -103,6 +147,18 @@
     if(equip) {
       const item=STORE.items.find(x=>x.id===equip.dataset.storeEquip);
       if(!item || !storeOwned.has(item.id)) return;
+      if(item.category==='themes') {
+        equip.disabled=true;
+        try {
+          const result=await api('gems.store.equip',{itemId:item.id});
+          equippedTheme=result.equippedTheme || item.id;
+          applyGemTheme(equippedTheme);
+          $('cbk-gems-equipped').textContent='Active theme: '+item.name+'. It is saved to your account and will return on your next sign-in.';
+          renderStore();
+          say('Theme applied successfully.');
+        } catch(err) { say(err.message||'Could not apply this theme.',true); equip.disabled=false; }
+        return;
+      }
       localStorage.setItem('cbk_gems_equipped_'+item.category,item.id);
       $('cbk-gems-equipped').textContent='Selected: '+item.name+'. This unlock is saved to this browser; account ownership is permanent.';
       return;
