@@ -81,6 +81,8 @@
   let storeOwned = new Set();
   let storeFilter = 'all';
   let equippedTheme = '';
+  const THEME_CSS_VARS = ['--bg-gradient','--glass','--glass-strong','--glass-subtle','--glass-border','--bubble','--line','--blue','--blue-glass'];
+  const DEFAULT_THEME_VARS = Object.fromEntries(THEME_CSS_VARS.map(key => [key, getComputedStyle(document.documentElement).getPropertyValue(key)]));
   const THEME_PALETTES = {
     'themes-01':['#eaf5ff','#cfe5ff','#d8eaff'], 'themes-02':['#f1eaff','#dfceff','#eadfff'],
     'themes-03':['#e9fff5','#c9f5df','#d8f8e8'], 'themes-04':['#fff1e8','#ffd9c2','#ffe5d2'],
@@ -115,7 +117,10 @@
   }
   function restoreGemTheme() {
     if (equippedTheme && storeOwned.has(equippedTheme)) applyGemTheme(equippedTheme);
-    else document.body.removeAttribute('data-cbk-gem-theme');
+    else {
+      document.body.removeAttribute('data-cbk-gem-theme');
+      THEME_CSS_VARS.forEach(key => document.documentElement.style.setProperty(key, DEFAULT_THEME_VARS[key]));
+    }
   }
   async function loadStore() {
     const data = await api('gems.store.list');
