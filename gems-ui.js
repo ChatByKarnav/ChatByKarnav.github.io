@@ -111,10 +111,11 @@
     });
     const selfName = document.getElementById('self-name');
     if (selfName) {
-      selfName.querySelector('.cbk-gem-profile-badge')?.remove();
-      if (selected.badges) {
-        const n = Number(String(selected.badges).split('-')[1]) || 1;
-        const badge = document.createElement('span'); badge.className = 'cbk-gem-profile-badge';
+      let badge = selfName.querySelector('.cbk-gem-profile-badge');
+      if (!selected.badges) { badge?.remove(); }
+      else if (!badge || badge.dataset.itemId !== selected.badges) {
+        badge?.remove();
+        badge = document.createElement('span'); badge.className = 'cbk-gem-profile-badge'; badge.dataset.itemId = selected.badges;
         badge.textContent = ' ✦ ' + (STORE.items.find(x => x.id === selected.badges)?.name || 'CBK Member');
         badge.title = 'Equipped Gems profile badge';
         badge.style.cssText = 'display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:linear-gradient(120deg,#7c3aed,#a78bfa);color:white;font-size:10px;vertical-align:middle';
