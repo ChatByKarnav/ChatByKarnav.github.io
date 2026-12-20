@@ -2270,6 +2270,7 @@
       return result;
     }
 
+    window.CBKAIAPI = Object.freeze({ request: (payload) => requestBetaApi(payload), getUser: () => user });
     async function refreshBetaStatus() {
       if (!user) return;
       try {
@@ -3364,5 +3365,6 @@
   <script src="/beta/beta-lab.js" defer></script>
 
   <script src="/push-client.js" defer></script>
+  <script src="/ai/cbk-ai-widget.js" defer></script>
 </body>
 </html>
