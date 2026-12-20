@@ -1479,10 +1479,20 @@
         ]);
         if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
         const newestDocs = (res.documents || []).reverse();
-        hasMoreMessages = existingDocs.length ? (hasMoreMessages || newestDocs.length === MESSAGE_PAGE_SIZE) : newestDocs.length === MESSAGE_PAGE_SIZE;
-        const merged = new Map(existingDocs.map((doc) => [doc.$id, doc]));
+        // Preserve older pages, but discard stale rows in the freshly queried range.
+        const oldestFreshTime = newestDocs.length
+          ? new Date(newestDocs[0].$createdAt || 0).getTime()
+          : Number.NEGATIVE_INFINITY;
+        const preservedOlder = newestDocs.length
+          ? existingDocs.filter((doc) => {
+              const createdAt = new Date(doc.$createdAt || 0).getTime();
+              return Number.isFinite(createdAt) && createdAt < oldestFreshTime;
+            })
+          : [];
+        const merged = new Map(preservedOlder.map((doc) => [doc.$id, doc]));
         newestDocs.forEach((doc) => merged.set(doc.$id, doc));
         lastDocs = Array.from(merged.values()).sort((a, b) => new Date(a.$createdAt || 0) - new Date(b.$createdAt || 0));
+        hasMoreMessages = newestDocs.length === MESSAGE_PAGE_SIZE || (preservedOlder.length > 0 && hasMoreMessages);
         isInitialLoad = false;
         await markMessagesDeliveredAndRead(newestDocs, conversationId);
         if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
