@@ -271,6 +271,8 @@
 
     .msg-actions { display: inline-flex; gap: 4px; opacity: 0; transition: opacity .15s; }
     .msg-row:hover .msg-actions { opacity: 1; }
+    @media (hover: none) { .msg-actions { opacity: 1; } }
+    .msg-action-btn { cursor: pointer; }
     .msg-action-btn { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 0 3px; }
     .msg-action-btn:hover { color: var(--blue); }
 
@@ -1472,25 +1474,36 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button'; delBtn.className = 'msg-action-btn'; delBtn.textContent = '🗑'; delBtn.title = 'Delete';
-        delBtn.addEventListener('click', async () => {
+        delBtn.addEventListener('click', async (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          showToast('Deleting message…');
           try {
-          if (isMine) {
-            const choice = prompt('Type 1 to Delete for Everyone, or 2 to Delete for Me:', '1');
-            if (choice === '1') {
-              await messagingAction('delete', { messageId: message.$id });
-              showToast('Deleted for everyone.');
-              fetchMessages();
-            } else if (choice === '2') {
+            if (isMine) {
+              const deleteEveryone = confirm('Delete this message for everyone? Select Cancel to choose Delete for Me.');
+              if (deleteEveryone) {
+                await messagingAction('delete', { messageId: message.$id });
+                showToast('Message deleted for everyone.');
+              } else if (confirm('Delete this message only for you?')) {
+                await messagingAction('deleteForMe', { messageId: message.$id });
+                showToast('Message deleted for you.');
+              } else {
+                showToast('Deletion cancelled.');
+                return;
+              }
+            } else {
+              if (!confirm('Delete this message for you?')) {
+                showToast('Deletion cancelled.');
+                return;
+              }
               await messagingAction('deleteForMe', { messageId: message.$id });
-              showToast('Deleted for you.');
-              fetchMessages();
+              showToast('Message deleted for you.');
             }
-          } else if (confirm('Delete this message for you?')) {
-            await messagingAction('deleteForMe', { messageId: message.$id });
-            showToast('Deleted for you.');
-            fetchMessages();
+            await fetchMessages();
+          } catch (err) {
+            console.error('Message deletion failed:', err);
+            showToast((err && err.message) || 'Could not delete the message.', true);
           }
-          } catch (err) { console.error(err); showToast((err && err.message) || 'Could not delete the message.', true); }
         });
         actions.appendChild(delBtn);
 
