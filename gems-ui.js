@@ -91,7 +91,7 @@
     const selected = readCosmetics();
     const frameIndex = Number(String(selected.frames || '').split('-')[1]) - 1;
     const frameColor = selected.frames ? (FRAME_COLORS[frameIndex] || '#8b5cf6') : '';
-    document.querySelectorAll('#self-avatar,.msg-avatar,.avatar').forEach(el => {
+    document.querySelectorAll('#self-avatar,.msg-row.mine .msg-avatar').forEach(el => {
       if (selected.frames) {
         el.style.outline = '3px solid ' + frameColor;
         el.style.outlineOffset = '2px';
