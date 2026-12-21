@@ -2875,6 +2875,8 @@
     });
 
     let activeStickerCategory = 'All';
+    let activeStickerPack = '';
+    const STICKER_PACK_CATEGORIES = {'stickers-01':['Faces'],'stickers-02':['Creatures'],'stickers-03':['Space'],'stickers-04':['Food'],'stickers-05':['Creatures'],'stickers-06':['Play'],'stickers-07':['Play'],'stickers-08':['Celebration'],'stickers-09':['Nature'],'stickers-10':['Nature'],'stickers-11':['Reactions'],'stickers-12':['Reactions'],'stickers-13':['Faces'],'stickers-14':['CBK'],'stickers-15':['Creatures'],'stickers-16':['Nature'],'stickers-17':['Play'],'stickers-18':['Play'],'stickers-19':['Play'],'stickers-20':['Space'],'stickers-21':['CBK'],'stickers-22':['Creatures'],'stickers-23':['Nature'],'stickers-24':['Nature'],'stickers-25':['Celebration'],'stickers-26':['Reactions'],'stickers-27':['Faces'],'stickers-28':['CBK'],'stickers-29':['CBK'],'stickers-30':['CBK']};
     function renderStickerPicker() {
       const pop = $('sticker-pop'); if (!pop || !Array.isArray(window.CBK_STICKERS)) return;
       pop.innerHTML = '';
@@ -2882,10 +2884,12 @@
       const tabs = document.createElement('div'); tabs.className = 'sticker-tabs';
       const grid = document.createElement('div'); grid.className = 'sticker-grid';
       const categories = ['All', ...new Set(window.CBK_STICKERS.map(x => x.category))];
+      const ownedPacks = window.CBKGemCosmetics?.getOwnedStickerPacks?.() || [];
       const render = () => {
         grid.innerHTML = '';
         const q = search.value.trim().toLowerCase();
-        window.CBK_STICKERS.filter(x => (activeStickerCategory === 'All' || x.category === activeStickerCategory) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
+        const packCategories = activeStickerPack ? (STICKER_PACK_CATEGORIES[activeStickerPack] || []) : null;
+        window.CBK_STICKERS.filter(x => (!packCategories || packCategories.includes(x.category)) && (!activeStickerPack && (activeStickerCategory === 'All' || x.category === activeStickerCategory)) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
           const b = document.createElement('button'); b.type = 'button'; b.title = sticker.name; b.setAttribute('aria-label', 'Send sticker: ' + sticker.name);
           const img = document.createElement('img'); img.src = sticker.src; img.alt = '';
           const label = document.createElement('span'); label.textContent = sticker.name;
@@ -2899,7 +2903,7 @@
       };
       categories.forEach(name => {
         const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = name === activeStickerCategory ? 'active' : '';
-        tab.addEventListener('click', () => { activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tab.addEventListener('click', () => { activeStickerPack = ''; activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
         tabs.appendChild(tab);
       });
       search.addEventListener('input', render);
