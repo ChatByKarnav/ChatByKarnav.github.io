@@ -228,6 +228,7 @@
 
     .side-footer { margin-top: auto; border-top: 1px solid var(--line); background: var(--glass-subtle); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; }
     .self-avatar { width: 36px; height: 36px; font-size: 18px; }
+    .avatar-image { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
 
     .main { display: flex; flex-direction: column; }
     .top { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--glass-subtle); padding: 14px 18px; min-height: 80px; }
@@ -287,6 +288,8 @@
 
     .msg-actions { display: inline-flex; gap: 4px; opacity: 0; transition: opacity .15s; }
     .msg-row:hover .msg-actions { opacity: 1; }
+    @media (hover: none) { .msg-actions { opacity: 1; } }
+    .msg-action-btn { cursor: pointer; }
     .msg-action-btn { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 0 3px; }
     .msg-action-btn:hover { color: var(--blue); }
 
@@ -341,9 +344,23 @@
     .send-btn { width: 46px; height: 46px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 16px; background: var(--blue-glass); color: white; font-size: 20px; box-shadow: 0 6px 16px rgba(10, 132, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4); flex-shrink: 0; }
     .send-btn:disabled { opacity: .5; cursor: not-allowed; }
 
-    .emoji-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(360px, calc(100vw - 50px)); padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; }
-    .emoji-pop button { border: 0; background: transparent; border-radius: 10px; width: 42px; height: 42px; font-size: 24px; }
+    .emoji-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(390px, calc(100vw - 32px)); padding: 9px; margin-bottom: 8px; max-height: 310px; overflow: hidden; }
+    .emoji-search { width: 100%; box-sizing: border-box; border: 1px solid var(--glass-border); border-radius: 10px; padding: 9px 11px; background: var(--glass-subtle); color: var(--text); margin-bottom: 7px; }
+    .emoji-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px; }
+    .emoji-pop .emoji-tab { flex: 0 0 auto; width: auto; height: auto; padding: 6px 9px; font-size: 11px; border: 1px solid var(--glass-border); color: var(--text); }
+    .emoji-pop .emoji-tab.active { background: var(--blue-glass); color: white; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-height: 215px; overflow-y: auto; }
+    .emoji-pop .emoji-grid button { width: 100%; height: 39px; font-size: 23px; }
     .emoji-pop button:hover { background: var(--glass-subtle); }
+    .sticker-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(390px, calc(100vw - 32px)); padding: 9px; margin-bottom: 8px; max-height: 330px; overflow: hidden; }
+    .sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; max-height: 225px; overflow-y: auto; }
+    .sticker-grid button { min-width: 0; height: 78px; border: 1px solid var(--glass-border); border-radius: 13px; background: var(--glass-subtle); display: grid; place-items: center; padding: 5px; color: var(--text); }
+    .sticker-grid button img { width: 58px; height: 58px; object-fit: contain; }
+    .sticker-grid button span { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .sticker-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px; }
+    .sticker-tabs button { flex: 0 0 auto; border: 1px solid var(--glass-border); background: var(--glass-subtle); color: var(--text); border-radius: 999px; padding: 6px 9px; font-size: 11px; }
+    .sticker-tabs button.active { background: var(--blue-glass); color: white; }
+    .sticker-grid button:hover { background: var(--blue-glass); }
 
     .page { padding: 20px; display: none; overflow: auto; }
     .page.active { display: block; }
@@ -356,6 +373,22 @@
     .form-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
     .form-card input, .form-card textarea { width: 100%; margin-top: 6px; border: 1px solid var(--glass-border); background: var(--glass-strong); color: var(--text); border-radius: 12px; padding: 10px 12px; }
     .profile-actions { margin-top: 16px; }
+
+    /* Keep the profile area compact without changing its fields or behaviour. */
+    #view-profile { max-width: 1120px; margin: 0 auto; padding: 14px 18px; }
+    #view-profile > h2 { margin: 0 0 6px; font-size: 22px; }
+    #view-profile > .muted { margin: 0 0 10px; font-size: 13px; }
+    #view-profile .form-card { max-width: none; padding: 14px 16px; border-radius: 16px; margin-bottom: 12px; }
+    #view-profile .form-grid { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    #view-profile .field { margin-bottom: 6px; font-size: 13px; }
+    #view-profile .form-card input, #view-profile .form-card textarea { padding: 8px 10px; border-radius: 10px; }
+    #view-profile #cbk-gems-root { margin: 8px 0 !important; }
+    #view-profile #profile-form .btn { padding: 9px 13px; }
+    @media (max-width: 600px) {
+      #view-profile { padding: 12px; }
+      #view-profile .form-card { padding: 12px; }
+      #view-profile .form-grid { grid-template-columns: 1fr; gap: 8px; }
+    }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 20, 35, 0.35); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); display: grid; place-items: center; z-index: 90; padding: 16px; }
     .modal-card { width: 100%; max-width: 420px; background: linear-gradient(145deg, var(--glass-strong), var(--glass)); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 28px; padding: 24px; box-shadow: var(--shadow), var(--glass-highlight); animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -481,6 +514,15 @@
     body.cbk-focus-mode .shell{grid-template-columns:minmax(0,1fr)}
     body.cbk-reduced-motion *,body.cbk-reduced-motion *:before,body.cbk-reduced-motion *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
     @media(max-width:650px){.cbk-tools-grid{grid-template-columns:1fr}}
+  </style>
+  <style id="cbk-purple-text-theme">
+    body { --text:#6d28d9 !important; --muted:#7e22ce !important; --blue:#7c3aed !important; --blue-glass:linear-gradient(135deg,#a78bfa,#7c3aed) !important; --cbk-button-bg:#efe7ff; }
+    body.dark { --text:#d8b4fe !important; --muted:#c4b5fd !important; --blue:#c4b5fd !important; --cbk-button-bg:#302044; }
+    body * { color:var(--text) !important; }
+    body button, body .btn, body .send-btn { background:var(--cbk-button-bg) !important; color:var(--text) !important; border-color:rgba(124,58,237,.32) !important; }
+    body input, body textarea, body select { caret-color:var(--text); }
+    body input::placeholder, body textarea::placeholder { color:var(--muted) !important; opacity:.8; }
+    body a { text-decoration-color:currentColor; }
   </style>
 </head>
 <body>
@@ -639,6 +681,7 @@
         </div>
         <div class="composer-wrap">
           <div id="emoji-pop" class="emoji-pop hidden"></div>
+          <div id="sticker-pop" class="sticker-pop hidden"></div>
           <div id="effect-picker" class="effect-picker hidden">
             <button type="button" class="effect-pill active" data-fx="">Normal</button>
             <button type="button" class="effect-pill" data-fx="slam">💥 Slam</button>
@@ -651,6 +694,7 @@
           </div>
           <div class="composer">
             <button class="emoji-toggle" id="emoji-toggle" type="button" title="Add emoji">😊</button>
+            <button class="emoji-toggle" id="sticker-toggle" type="button" title="Send a CBK original sticker" aria-label="Send a CBK original sticker">🎨</button>
             <button class="emoji-toggle" id="photo-toggle" type="button" title="Send photo">📷</button>
             <button class="emoji-toggle" id="file-toggle" type="button" title="Send video, PDF, or file">📎</button>
             <input id="file-input" type="file" accept="video/*,application/pdf,.doc,.docx,.zip,.txt,image/*" class="hidden">
@@ -677,11 +721,12 @@
 
       <section class="page" id="view-profile">
         <h2>Your profile</h2>
+        <div id="cbk-gems-root" class="form-card" style="margin:16px 0;"></div>
         <p class="muted">Choose what other members can see.</p>
         <form id="profile-form" class="form-card" style="margin-top: 18px;">
           <div class="form-grid">
             <label class="field">Display name <input id="display-name" maxlength="40" required></label>
-            <label class="field">Memoji <input id="profile-memoji" maxlength="8" value="🙂"></label>
+            <label class="field">Profile avatar <input id="profile-memoji" type="hidden" value="🙂"><span class="muted" style="display:block;font-size:12px;margin-top:5px;">Create and customise your avatar in the separate studio.</span><a class="btn secondary" href="./avatar-studio/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-top:8px;">🎨 Open Avatar Studio</a><span class="muted" style="display:block;font-size:12px;margin-top:7px;">After creating your avatar, return here and select “Save profile”.</span></label>
             <label class="field">Grade <input id="grade" maxlength="40"></label>
             <label class="field">Division <input id="division" maxlength="40"></label>
             <label class="field">School <input id="school" maxlength="100"></label>
@@ -919,6 +964,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="./cbk-stickers.js"></script>
   <script>
     // === KNet Core: ChatByKarnav's unified backend layer ===
     const IS_BETA_SITE = /^\/beta(?:\/|$)/.test(window.location.pathname);
@@ -1017,8 +1063,17 @@
     async function messagingAction(action, payload = {}) {
       const jwt = await awAccount.createJWT();
       const execution = await awFunctions.createExecution({ functionId: 'create-private-chat', body: JSON.stringify({ action, ...payload, userJwt: jwt.jwt }), async: false, xpath: '/', method: 'POST', headers: { 'Content-Type': 'application/json' } });
-      let result; try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) { throw new Error('Messaging service returned an invalid response.'); }
-      if (execution.status !== 'completed' || Number(execution.responseStatusCode) >= 400 || result.ok === false) throw new Error(result.error || execution.errors || 'Messaging action failed.');
+      let result = {};
+      try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) {}
+      const status = Number(execution.responseStatusCode || 0);
+      if (execution.status !== 'completed' || status >= 400 || result.ok === false) {
+        if (status === 422) throw new Error(result.error || 'Message blocked: profanity, bullying or threatening language was detected. Please rewrite it.');
+        if (result.error) throw new Error(result.error);
+        if (status === 401) throw new Error('Your session expired. Sign in again and retry.');
+        if (status === 403) throw new Error('You do not have permission to perform this messaging action.');
+        if (status >= 500 || execution.status !== 'completed') throw new Error('Messaging service is temporarily unavailable. Your message was not sent. Please retry.');
+        throw new Error('Message could not be accepted. Check the conversation and try again.');
+      }
       return result;
     }
 
@@ -1038,6 +1093,18 @@
       '😺','🐶','🦊','🐼','🐨','🦁','🐸','🐵',
       '🦄','🐲','🤖','👾','👻','👽','🧑‍💻','🥷'
     ];
+
+    const CHAT_EMOJI_CATEGORIES = {
+      Smileys: '😀 😃 😄 😁 😆 😅 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖',
+      People: '👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👨 👩 🧔 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 🧑‍💻 🧑‍🎨 🧑‍🚀 🧑‍🍳 🧑‍🔬 🧑‍🏫 🧑‍🚒 🥷 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟',
+      Animals: '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🦍 🦧 🐔 🐧 🐦 🐤 🐣 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🫏 🐝 🪱 🦋 🐌 🐞 🐜 🪰 🦟 🪲 🪳 🕷️ 🦂 🐢 🐍 🦎 🐙 🦑 🦀 🦞 🦐 🦪 🐠 🐟 🐡 🦈 🐬 🐳 🐋 🐊 🦭 🦦 🦥 🦨 🦘 🦡 🦔 🐾 🦃 🦚 🦜 🦢 🦩 🕊️ 🐇 🐿️ 🦫 🦣 🐉 🐲',
+      Nature: '🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🍄 🪺 🪹 🌾 💐 🌷 🪷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐ 🌟 ✨ ⚡ ☄️ 💥 🔥 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 💧 💦 ☔ ☂️ 🌊',
+      Food: '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🫒 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🍄 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕ 🫖 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉',
+      Activities: '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🏋️ 🤼 🤸 ⛹️ 🤺 🤾 🏌️ 🏇 🧘 🏄 🏊 🚣 🧗 🚴 🚵 🎯 🪂 🎮 🕹️ 🎲 ♟️ 🧩 🧸 🪅 🪩 🎨 🧵 🪡 🧶 🪢 🎼 🎵 🎶 🎤 🎧 🎷 🪗 🎸 🎹 🎺 🎻 🪕 🥁 🪘',
+      Travel: '🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🏍️ 🛵 🚲 🛴 🛞 🚏 🛣️ 🛤️ ⛽ 🚨 🚥 🚦 🛑 🚧 ⚓ 🛟 ⛵ 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🌋 🗻 🏔️ 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🧱 🏘️ 🏚️ 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗼 🗽 ⛪ 🕌 🛕 🕍 ⛩️ 🕋',
+      Objects: '⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 💽 💾 💿 📀 🧮 🎥 🎞️ 📷 📸 📹 📼 🔍 🔎 💡 🔦 🕯️ 🪔 🧯 🛢️ 💸 💵 💴 💶 💷 🪙 💰 💳 🧾 ✉️ 📧 📨 📩 📤 📥 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧷 📌 📍 ✂️ 🖇️ 📎 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 📚 📖 🔖 🧠 💬 🗨️ 🗯️ 💭 💤 🔔 🔕 🎁 🎈 🎉 🎊 🎀 🪄 🪅 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️',
+      Symbols: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤 ✨ 🌟 ⭐ 🔥 ⚡ ☀️ 🌙 ☁️ ☔ ❄️ ☘️ 🌹 🌻 🍀 🎵 🎶 ➕ ➖ ✖️ ➗ ♾️ 💲 ™️ ©️ ®️ 〰️ ➰ ➿ ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 ⬛ ⬜ ◼️ ◻️ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔰 ♻️ ⚜️ 🔱 📛 🚫 ⛔ ❌ ⭕ 💢 🚩 🏳️ 🏴 🏁'
+    };
 
     let user = null;
     // Shared, read-only auth bridge for isolated features such as Web Push.
@@ -1222,7 +1289,7 @@
 
       const avatarEl = document.createElement('span');
       avatarEl.className = 'avatar';
-      avatarEl.textContent = thread.avatar;
+      setAvatarContent(avatarEl, thread.avatar);
 
       const copyEl = document.createElement('span');
       copyEl.className = 'thread-copy';
@@ -1271,7 +1338,7 @@
         active = thread.id; activePeer = thread.peer;
         showTypingUsers(thread.typingUsers || []);
         $('title').textContent = thread.name; $('subtitle').textContent = 'Private conversation';
-        $('chat-avatar').textContent = thread.avatar;
+        setAvatarContent($('chat-avatar'), thread.avatar);
         $('mute-toggle').classList.remove('hidden'); $('block-toggle').classList.remove('hidden');
         $('archive-toggle').classList.remove('hidden'); $('disappear-toggle').classList.remove('hidden');
       }
@@ -1412,10 +1479,20 @@
         ]);
         if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
         const newestDocs = (res.documents || []).reverse();
-        hasMoreMessages = existingDocs.length ? (hasMoreMessages || newestDocs.length === MESSAGE_PAGE_SIZE) : newestDocs.length === MESSAGE_PAGE_SIZE;
-        const merged = new Map(existingDocs.map((doc) => [doc.$id, doc]));
+        // Preserve older pages, but discard stale rows in the freshly queried range.
+        const oldestFreshTime = newestDocs.length
+          ? new Date(newestDocs[0].$createdAt || 0).getTime()
+          : Number.NEGATIVE_INFINITY;
+        const preservedOlder = newestDocs.length
+          ? existingDocs.filter((doc) => {
+              const createdAt = new Date(doc.$createdAt || 0).getTime();
+              return Number.isFinite(createdAt) && createdAt < oldestFreshTime;
+            })
+          : [];
+        const merged = new Map(preservedOlder.map((doc) => [doc.$id, doc]));
         newestDocs.forEach((doc) => merged.set(doc.$id, doc));
         lastDocs = Array.from(merged.values()).sort((a, b) => new Date(a.$createdAt || 0) - new Date(b.$createdAt || 0));
+        hasMoreMessages = newestDocs.length === MESSAGE_PAGE_SIZE || (preservedOlder.length > 0 && hasMoreMessages);
         isInitialLoad = false;
         await markMessagesDeliveredAndRead(newestDocs, conversationId);
         if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
@@ -1584,25 +1661,36 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button'; delBtn.className = 'msg-action-btn'; delBtn.textContent = '🗑'; delBtn.title = 'Delete';
-        delBtn.addEventListener('click', async () => {
+        delBtn.addEventListener('click', async (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          showToast('Deleting message…');
           try {
-          if (isMine) {
-            const choice = prompt('Type 1 to Delete for Everyone, or 2 to Delete for Me:', '1');
-            if (choice === '1') {
-              await messagingAction('delete', { messageId: message.$id });
-              showToast('Deleted for everyone.');
-              fetchMessages();
-            } else if (choice === '2') {
+            if (isMine) {
+              const deleteEveryone = confirm('Delete this message for everyone? Select Cancel to choose Delete for Me.');
+              if (deleteEveryone) {
+                await messagingAction('delete', { messageId: message.$id });
+                showToast('Message deleted for everyone.');
+              } else if (confirm('Delete this message only for you?')) {
+                await messagingAction('deleteForMe', { messageId: message.$id });
+                showToast('Message deleted for you.');
+              } else {
+                showToast('Deletion cancelled.');
+                return;
+              }
+            } else {
+              if (!confirm('Delete this message for you?')) {
+                showToast('Deletion cancelled.');
+                return;
+              }
               await messagingAction('deleteForMe', { messageId: message.$id });
-              showToast('Deleted for you.');
-              fetchMessages();
+              showToast('Message deleted for you.');
             }
-          } else if (confirm('Delete this message for you?')) {
-            await messagingAction('deleteForMe', { messageId: message.$id });
-            showToast('Deleted for you.');
-            fetchMessages();
+            await fetchMessages();
+          } catch (err) {
+            console.error('Message deletion failed:', err);
+            showToast((err && err.message) || 'Could not delete the message.', true);
           }
-          } catch (err) { console.error(err); showToast((err && err.message) || 'Could not delete the message.', true); }
         });
         actions.appendChild(delBtn);
 
@@ -1871,7 +1959,7 @@
 
           const av = document.createElement('span');
           av.className = 'avatar';
-          av.textContent = person.avatar;
+          setAvatarContent(av, person.avatar);
 
           const info = document.createElement('div');
           const strong = document.createElement('strong');
@@ -1894,26 +1982,68 @@
       } catch (error) { console.error(error); setStatus('people-status', 'Could not load people.', true); }
     }
 
+
+    function setAvatarContent(element, value) {
+      if (!element) return;
+      const avatar = String(value || '🙂');
+      if (avatar.startsWith('data:image/')) {
+        const image = document.createElement('img');
+        image.className = 'avatar-image';
+        image.alt = 'Profile avatar';
+        image.decoding = 'async';
+        image.src = avatar;
+        element.replaceChildren(image);
+      } else {
+        element.textContent = avatar;
+      }
+    }
+
+    async function prepareProfileAvatarForScreening(value) {
+      if (!String(value || '').startsWith('data:image/')) return value || '🙂';
+      const image = new Image();
+      image.src = value;
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('The profile picture could not be opened for safety screening.')); });
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('The profile picture could not be prepared for safety screening.');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, 256, 256);
+      context.drawImage(image, 0, 0, 256, 256);
+      const checkedImage = canvas.toDataURL('image/jpeg', 0.78);
+      if (checkedImage.length > 110000) throw new Error('The profile picture is too large to screen. Choose a smaller image.');
+      return checkedImage;
+    }
+
     async function saveProfile(event) {
       event.preventDefault();
       if (!user) return;
       const name = $('display-name').value.trim();
+      const bio = $('bio')?.value.trim() || '';
       if (!name) { setStatus('profile-status', 'Display name is required.', true); return; }
       if (name.length > 40) { setStatus('profile-status', 'Display name must be 40 characters or fewer.', true); return; }
+      if (bio.length > 280) { setStatus('profile-status', 'Your bio must be 280 characters or fewer.', true); return; }
 
-      const avatar = $('profile-memoji').value.trim() || '🙂';
+      const rawAvatar = $('profile-memoji').value.trim() || '🙂';
+      const submit = $('profile-form').querySelector('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      setStatus('profile-status', 'Checking your profile name, bio and picture…');
       try {
-        await awAccount.updateName({ name });
-        await upsertDoc(DB_ID, 'publicProfiles', user.$id, {
-          uid: user.$id,
-          name,
-          avatar
-        });
-        profile = { ...profile, name, avatar };
+        const avatar = await prepareProfileAvatarForScreening(rawAvatar);
+        const result = await requestBetaApi({ action: 'profile.save', name, bio, avatar });
+        profile = { ...profile, name, bio, avatar };
         user = { ...user, name };
-        $('self-name').textContent = name; $('self-avatar').textContent = avatar;
+        $('profile-memoji').value = avatar;
+        $('self-name').textContent = name;
+        if (typeof setAvatarContent === 'function') setAvatarContent($('self-avatar'), avatar);
+        else if (String(avatar).startsWith('data:image/')) {
+          const image = document.createElement('img'); image.className = 'avatar-image'; image.alt = 'Profile avatar'; image.src = avatar; $('self-avatar').replaceChildren(image);
+        } else $('self-avatar').textContent = avatar;
+        setStatus('profile-status', 'Profile saved. AI safety screening approved the update.');
         showToast('Profile saved.');
-      } catch (error) { console.error(error); setStatus('profile-status', 'Could not save profile.', true); }
+      } catch (error) {
+        console.warn('Profile update was not approved or could not be screened:', error?.message || error);
+        setStatus('profile-status', error?.message || 'Profile could not be screened. Your existing profile was not changed.', true);
+      } finally { if (submit) submit.disabled = false; }
     }
 
     async function handleAuthSubmit(event) {
@@ -1956,7 +2086,7 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
-          const childAuthEmail = childCreation.authEmailMode === 'parent' ? parentEmail : await childLoginEmail(username);
+          const childAuthEmail = await childLoginEmail(username);
           await awAccount.createEmailPasswordSession({ email: childAuthEmail, password });
           const sessionUser = await awAccount.get();
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
@@ -2101,18 +2231,6 @@
       }
       if (childStatus.child === true) {
         if (childStatus.parentVerified !== true) { await showChildParentVerification(activeSession); return; }
-        if (String(activeSession.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid')) {
-          try {
-            const migrated = await requestBetaApi({ action: 'child.auth.migrate' });
-            if (migrated.migrated) {
-              activeSession = await awAccount.get();
-              setStatus('auth-status', 'Sign-in updated. From next time, use your parent or guardian email address and your own password.');
-            }
-          } catch (migrationError) {
-            console.warn('Child sign-in email migration needs attention:', migrationError);
-            setStatus('auth-status', migrationError.message || 'Your account is still using its previous sign-in. Contact support before signing out.', true);
-          }
-        }
       }
       pushEligible = childCheckOk && childStatus.child !== true; // fail closed if the child check was unavailable
       user = activeSession;
@@ -2164,7 +2282,8 @@
       const fallbackName = user.name || (user.email ? user.email.split('@')[0] : 'You');
       profile = {
         name: saved.name || saved.displayName || fallbackName,
-        avatar: saved.avatar || saved.memoji || '🙂'
+        avatar: saved.avatar || saved.memoji || '🙂',
+        bio: saved.bio || ''
       };
       try {
         const accountPrefs = await awAccount.getPrefs();
@@ -2174,10 +2293,11 @@
       }
 
       $('display-name').value = profile.name;
+      if ($('bio')) $('bio').value = profile.bio || '';
       $('profile-memoji').value = profile.avatar;
       $('self-name').textContent = profile.name;
-      $('self-avatar').textContent = profile.avatar;
-      renderMemojiPicker(profile.avatar);
+      setAvatarContent($('self-avatar'), profile.avatar);
+      if (!String(profile.avatar || '').startsWith('data:image/svg+xml')) renderMemojiPicker(profile.avatar);
       refreshBetaStatus();
 
       startRealtimeSubscription();
@@ -2364,6 +2484,9 @@
       if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) throw new Error(result.error || result.message || "KNet couldn't complete that request.");
       return result;
     }
+
+    window.CBKAIAPI = Object.freeze({ request: (payload) => requestBetaApi(payload), getUser: () => user });
+    window.CBKGemsAPI = Object.freeze({ request: (payload, adminSession = '') => requestBetaApi({ ...payload, ...(adminSession ? { adminSession } : {}) }), getUser: () => user });
 
     async function refreshBetaStatus() {
       if (!user) return;
@@ -2698,24 +2821,97 @@
       $('poll-question').value = ''; $('poll-opt-1').value = ''; $('poll-opt-2').value = ''; $('poll-opt-3').value = '';
     });
 
-    $('emoji-toggle').addEventListener('click', () => {
-      const pop = $('emoji-pop'); pop.innerHTML = '';
-      MEMOJIS.forEach((emoji) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji;
+    let activeEmojiCategory = 'Smileys';
+    function renderChatEmojiPicker() {
+      const pop = $('emoji-pop'); if (!pop) return;
+      pop.innerHTML = '';
+      const search = document.createElement('input');
+      search.type = 'search'; search.placeholder = 'Search emojis…'; search.setAttribute('aria-label', 'Search emojis');
+      search.className = 'emoji-search';
+      const tabs = document.createElement('div'); tabs.className = 'emoji-tabs';
+      const grid = document.createElement('div'); grid.className = 'emoji-grid';
+      const addEmoji = (emoji) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji; b.title = emoji; b.setAttribute('aria-label', 'Insert ' + emoji);
         b.addEventListener('click', () => {
           const input = $('message-input'); const s = input.selectionStart, e = input.selectionEnd;
           input.value = input.value.slice(0, s) + emoji + input.value.slice(e);
           input.focus(); input.setSelectionRange(s + emoji.length, s + emoji.length); pop.classList.add('hidden');
         });
-        pop.appendChild(b);
+        grid.appendChild(b);
+      };
+      const render = () => {
+        grid.innerHTML = '';
+        const q = search.value.trim();
+        const emojis = q
+          ? Object.values(CHAT_EMOJI_CATEGORIES).flatMap(v => v.split(/\\s+/)).filter((v, i, a) => a.indexOf(v) === i && v.includes(q))
+          : (CHAT_EMOJI_CATEGORIES[activeEmojiCategory] || '').split(/\\s+/);
+        emojis.forEach(addEmoji);
+      };
+      Object.keys(CHAT_EMOJI_CATEGORIES).forEach(name => {
+        const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = 'emoji-tab' + (name === activeEmojiCategory ? ' active' : '');
+        tab.addEventListener('click', () => { activeEmojiCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tabs.appendChild(tab);
       });
+      search.addEventListener('input', render);
+      pop.append(search, tabs, grid); render();
+    }
+    $('emoji-toggle').addEventListener('click', () => {
+      const pop = $('emoji-pop'); const opening = pop.classList.contains('hidden');
+      if (opening) renderChatEmojiPicker();
       pop.classList.toggle('hidden');
+      if (opening) pop.querySelector('input')?.focus();
+    });
+
+    let activeStickerCategory = 'All';
+    function renderStickerPicker() {
+      const pop = $('sticker-pop'); if (!pop || !Array.isArray(window.CBK_STICKERS)) return;
+      pop.innerHTML = '';
+      const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search CBK stickers…'; search.className = 'emoji-search'; search.setAttribute('aria-label', 'Search CBK stickers');
+      const tabs = document.createElement('div'); tabs.className = 'sticker-tabs';
+      const grid = document.createElement('div'); grid.className = 'sticker-grid';
+      const categories = ['All', ...new Set(window.CBK_STICKERS.map(x => x.category))];
+      const render = () => {
+        grid.innerHTML = '';
+        const q = search.value.trim().toLowerCase();
+        window.CBK_STICKERS.filter(x => (activeStickerCategory === 'All' || x.category === activeStickerCategory) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
+          const b = document.createElement('button'); b.type = 'button'; b.title = sticker.name; b.setAttribute('aria-label', 'Send sticker: ' + sticker.name);
+          const img = document.createElement('img'); img.src = sticker.src; img.alt = '';
+          const label = document.createElement('span'); label.textContent = sticker.name;
+          b.append(img, label);
+          b.addEventListener('click', async () => {
+            pop.classList.add('hidden');
+            await sendMessage({ image: sticker.src });
+          });
+          grid.appendChild(b);
+        });
+      };
+      categories.forEach(name => {
+        const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = name === activeStickerCategory ? 'active' : '';
+        tab.addEventListener('click', () => { activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tabs.appendChild(tab);
+      });
+      search.addEventListener('input', render);
+      pop.append(search, tabs, grid); render();
+    }
+    $('sticker-toggle').addEventListener('click', () => {
+      const pop = $('sticker-pop'); const opening = pop.classList.contains('hidden');
+      $('emoji-pop').classList.add('hidden');
+      if (opening) renderStickerPicker();
+      pop.classList.toggle('hidden');
+      if (opening) pop.querySelector('input')?.focus();
     });
 
     $('cancel-reply').addEventListener('click', clearReply);
     $('theme-toggle').addEventListener('click', setTheme);
     $('notify-toggle').addEventListener('click', () => {
-      showToast('Push notifications are temporarily unavailable while secure Web Push setup is completed.');
+      changeView('profile');
+      const pushToggle = document.getElementById('profile-push-toggle');
+      if (pushToggle) {
+        pushToggle.focus();
+        pushToggle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        showToast('Push notification settings are available in Profile when signed in with an eligible account.');
+      }
     });
     $('mobile-back').addEventListener('click', () => $('sidebar').classList.add('open'));
 
@@ -3399,7 +3595,65 @@
       console.info('ChatByKarnav Feature Pack loaded: 50+ local improvements');
     })();
   </script>
+
+  <footer class="cbk-site-footer" aria-label="ChatByKarnav site footer" style="margin:24px auto 0;padding:32px 22px 20px;width:min(100%,1500px);border-top:1px solid var(--line);background:var(--glass-subtle);color:var(--muted);">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;max-width:1180px;margin:0 auto 24px;">
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">ChatByKarnav</strong>
+        <a href="./" style="display:block;margin:7px 0;color:var(--blue);">Home</a>
+        <a href="./about.html" style="display:block;margin:7px 0;color:var(--blue);">About us</a>
+        <a href="./beta/" style="display:block;margin:7px 0;color:var(--blue);">Beta Lab</a>
+        <a href="./admin/" style="display:block;margin:7px 0;color:var(--blue);">Admin Portal</a>
+        <a href="./avatar-studio/" style="display:block;margin:7px 0;color:var(--blue);">Avatar Studio</a>
+      </section>
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">Help &amp; safety</strong>
+        <a href="./support.html" style="display:block;margin:7px 0;color:var(--blue);">Support &amp; Contact</a>
+        <a href="./community-guidelines.html" style="display:block;margin:7px 0;color:var(--blue);">Community Guidelines</a>
+        <a href="./child-safety.html" style="display:block;margin:7px 0;color:var(--blue);">Child Safety</a>
+        <a href="./report-abuse.html" style="display:block;margin:7px 0;color:var(--blue);">Report Abuse</a>
+      </section>
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">Policies</strong>
+        <a href="./privacy.html" style="display:block;margin:7px 0;color:var(--blue);">Privacy Policy</a>
+        <a href="./terms.html" style="display:block;margin:7px 0;color:var(--blue);">Terms of Service</a>
+        <a href="./account-deletion.html" style="display:block;margin:7px 0;color:var(--blue);">Account &amp; Data Deletion</a>
+        <a href="./accessibility.html" style="display:block;margin:7px 0;color:var(--blue);">Accessibility</a>
+      </section>
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">Legal &amp; information</strong>
+        <a href="./copyright.html" style="display:block;margin:7px 0;color:var(--blue);">Copyright Notice</a>
+      </section>
+    </div>
+    <div style="max-width:1180px;margin:0 auto;padding-top:16px;border-top:1px solid var(--line);font-size:12px;line-height:1.6;text-align:center;">
+      <p style="margin:0 0 6px;color:var(--text);">© 2026 ChatByKarnav. All rights reserved.</p>
+      <p style="margin:0;">ChatByKarnav is an independently operated project. Brand names, original artwork and other materials are protected to the extent permitted by applicable law.</p>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  const applyStudioAvatar = () => {
+    let avatar = "";
+    try { avatar = localStorage.getItem("cbk_avatar_studio_draft") || ""; } catch (_) {}
+    if (!avatar || !avatar.startsWith("data:image/")) return;
+    const field = document.getElementById("profile-memoji");
+    if (!field) return;
+    field.value = avatar;
+    const status = document.getElementById("profile-status");
+    if (status) status.textContent = "Avatar Studio design loaded. Select Save profile to publish it.";
+    const self = document.getElementById("self-avatar");
+    if (self) { const img = document.createElement("img"); img.className = "avatar-image"; img.alt = "Profile avatar preview"; img.src = avatar; self.replaceChildren(img); }
+  };
+  window.addEventListener("storage", event => { if (event.key === "cbk_avatar_studio_draft") applyStudioAvatar(); });
+  window.addEventListener("focus", applyStudioAvatar);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyStudioAvatar(); });
+})();
+</script>
   <script src="/push-client.js" defer></script>
+  <script src="./avatar-creator.js" defer></script>
+  <script src="./gem-store-catalog.js" defer></script>\n  <script src="./gems-ui.js" defer></script>
+  <script src="/ai/cbk-ai-widget.js" defer></script>
 </body>
 </html>
 

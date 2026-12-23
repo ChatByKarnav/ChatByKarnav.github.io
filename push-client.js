@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const WORKER = 'https://chatbykarnav-push.karnavgandhi21.workers.dev';
-  const VAPID_PUBLIC_KEY = 'BMqR2kAum8pDyB_BfBGzperuAzk6q2o2hJZRTpxdB9-DYaINUrtaJeUUKLgL967q1ziLjQzkiXfNf2pYCHQmg7c';
+  const VAPID_PUBLIC_KEY = 'BMqR2kAum8pDyB_FbBGzperuAzk6q2o2hJZRTpxdB9-DYaINUrtaJeUUKLgL967q1ziLjQzkiXfNf2pYCHQmg7c';
   const ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
   const PROJECT = '6af69d7f00178e3e64c2';
   const decodeKey = value => {
