@@ -2086,7 +2086,7 @@
       try {
         if (childSignup) {
           const childCreation = await requestPublicKNet({ action: 'child.create', username, parentEmail, password });
-          const childAuthEmail = childCreation.authEmailMode === 'parent' ? parentEmail : await childLoginEmail(username);
+          const childAuthEmail = await childLoginEmail(username);
           await awAccount.createEmailPasswordSession({ email: childAuthEmail, password });
           const sessionUser = await awAccount.get();
           await upsertDoc(DB_ID, 'publicProfiles', sessionUser.$id, { uid: sessionUser.$id, name: username, avatar });
@@ -2231,18 +2231,6 @@
       }
       if (childStatus.child === true) {
         if (childStatus.parentVerified !== true) { await showChildParentVerification(activeSession); return; }
-        if (String(activeSession.email || '').toLowerCase().endsWith('@child.chatbykarnav.invalid')) {
-          try {
-            const migrated = await requestBetaApi({ action: 'child.auth.migrate' });
-            if (migrated.migrated) {
-              activeSession = await awAccount.get();
-              setStatus('auth-status', 'Sign-in updated. From next time, use your parent or guardian email address and your own password.');
-            }
-          } catch (migrationError) {
-            console.warn('Child sign-in email migration needs attention:', migrationError);
-            setStatus('auth-status', migrationError.message || 'Your account is still using its previous sign-in. Contact support before signing out.', true);
-          }
-        }
       }
       pushEligible = childCheckOk && childStatus.child !== true; // fail closed if the child check was unavailable
       user = activeSession;
@@ -2916,7 +2904,14 @@
     $('cancel-reply').addEventListener('click', clearReply);
     $('theme-toggle').addEventListener('click', setTheme);
     $('notify-toggle').addEventListener('click', () => {
-      showToast('Push notifications are temporarily unavailable while secure Web Push setup is completed.');
+      changeView('profile');
+      const pushToggle = document.getElementById('profile-push-toggle');
+      if (pushToggle) {
+        pushToggle.focus();
+        pushToggle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        showToast('Push notification settings are available in Profile when signed in with an eligible account.');
+      }
     });
     $('mobile-back').addEventListener('click', () => $('sidebar').classList.add('open'));
 
