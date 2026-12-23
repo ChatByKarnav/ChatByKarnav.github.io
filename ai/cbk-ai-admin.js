@@ -5,9 +5,12 @@ window.__CBKAIAAdminLoaded = true;
 
 const addPanel = async () => {
   const dashboard = document.getElementById('dashboard');
-  if (!dashboard || document.getElementById('cbk-ai-admin')) return;
+  if (!dashboard) return;
+  let panel = document.getElementById('cbk-ai-admin');
+  if (panel && panel.dataset.initialized === 'true') return;
 
-  const panel = document.createElement('section');
+  if (!panel) {
+  panel = document.createElement('section');
   panel.id = 'cbk-ai-admin';
   panel.className = 'panel';
   panel.style.margin = '18px 0';
@@ -40,8 +43,11 @@ const addPanel = async () => {
       <small id="cbk-ai-admin-note" class="muted">Your chat stays in this page session and is not attached to members’ private conversations. Don’t paste passwords, OTPs, API keys or private member data. AI can make mistakes.</small>
     </div>
   `;
-  const footer = dashboard.querySelector('.foot');
-  dashboard.insertBefore(panel, footer || null);
+  const sectionNav = dashboard.querySelector('.section-nav');
+  const stats = dashboard.querySelector('.stats');
+  dashboard.insertBefore(panel, sectionNav?.nextSibling || stats || null);
+  }
+  panel.dataset.initialized = 'true';
 
   const $ = id => document.getElementById(id);
   const history = [];
@@ -119,4 +125,22 @@ const addPanel = async () => {
 };
 
 window.addEventListener('cbk-admin-dashboard-ready', addPanel);
+
+// Also detect the dashboard becoming visible. This covers cached/deferred script
+// timing and ensures Buddy appears immediately after the OTP unlock.
+const watchDashboard = () => {
+  const dashboard = document.getElementById('dashboard');
+  if (!dashboard || dashboard.dataset.cbkBuddyWatcher === 'true') return;
+  dashboard.dataset.cbkBuddyWatcher = 'true';
+  const observer = new MutationObserver(() => {
+    if (!dashboard.classList.contains('hide')) addPanel();
+  });
+  observer.observe(dashboard, { attributes: true, attributeFilter: ['class'] });
+  if (!dashboard.classList.contains('hide')) addPanel();
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', watchDashboard, { once: true });
+} else {
+  watchDashboard();
+}
 })();
