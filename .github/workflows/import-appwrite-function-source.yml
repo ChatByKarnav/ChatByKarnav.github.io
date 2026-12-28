@@ -1,0 +1,79 @@
+name: Import recovered Appwrite Function source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  import-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+
+      - name: Extract the recovered source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f CBK-Appwrite-function-source.zip
+          rm -rf /tmp/cbk-function-source
+          mkdir -p /tmp/cbk-function-source
+          unzip -q CBK-Appwrite-function-source.zip -d /tmp/cbk-function-source
+          SOURCE_ROOT=/tmp/cbk-function-source/cbk-server-function-source/server/appwrite
+          test -f "$SOURCE_ROOT/beta-api/src/main.js"
+          test -f "$SOURCE_ROOT/create-private-chat/src/main.js"
+          mkdir -p server/appwrite
+          cp -R "$SOURCE_ROOT"/. server/appwrite/
+
+      - name: Generate lockfiles and validate both functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for fn in beta-api create-private-chat; do
+            cd "$GITHUB_WORKSPACE/server/appwrite/$fn"
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            npm ci --ignore-scripts --no-audit --no-fund
+            node --check src/main.js
+          done
+
+      - name: Check for common accidentally committed secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RInE -- \
+            '-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|Bearer[[:space:]]+[A-Za-z0-9._-]{20,}' \
+            server/appwrite; then
+            echo "Potential credential detected; refusing to open a PR."
+            exit 1
+          fi
+
+      - name: Open a pull request with the extracted source
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: chore/add-appwrite-function-source
+          delete-branch: true
+          commit-message: "Add recovered Appwrite Function source"
+          title: "Add recovered Appwrite Function source"
+          body: |
+            Extracts the recovered Appwrite Function source archive into individual folders under `server/appwrite/`.
+
+            - Includes the existing `beta-api` and `create-private-chat` source.
+            - Generates per-function npm lockfiles.
+            - Runs npm dependency installation, Node.js syntax checks, and a basic credential-pattern scan before opening this PR.
+            - Does not deploy or change any live Appwrite resources.
+          add-paths: |
+            server/appwrite/**
