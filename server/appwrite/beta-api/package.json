@@ -1,0 +1,11 @@
+{
+  "name": "chatbykarnav-beta-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "dependencies": {
+    "node-appwrite": "^21.0.0",
+    "nodemailer": "^7.0.0"
+  }
+}
