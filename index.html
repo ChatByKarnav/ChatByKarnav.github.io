@@ -523,6 +523,8 @@
     body input, body textarea, body select { caret-color:var(--text); }
     body input::placeholder, body textarea::placeholder { color:var(--muted) !important; opacity:.8; }
     body a { text-decoration-color:currentColor; }
+    /* Keep the selected emoji/sticker tab visibly highlighted despite the forced button colours above. */
+    body .emoji-pop .emoji-tab.active, body .sticker-tabs button.active { background:var(--blue-glass) !important; color:#fff !important; }
   </style>
 </head>
 <body>

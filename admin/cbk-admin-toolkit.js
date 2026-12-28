@@ -79,7 +79,7 @@
     id: ai * tasks.length + ti + 1, area, task, areaIndex: ai, taskIndex: ti,
     title: area + ': ' + task.charAt(0).toUpperCase() + task.slice(1),
     prompt: 'You are assisting the administrator of ChatByKarnav. Use this project knowledge: ' + knowledge +
-      '\\n\\nAdmin task: For "' + area + '", ' + task +
+      '\n\nAdmin task: For "' + area + '", ' + task +
       '. Give a concise, CBK-specific answer. State assumptions, avoid inventing current system state, and do not claim to execute changes. If code or schema is needed, identify exactly what must be inspected first.'
   })));
 
