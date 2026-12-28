@@ -10,7 +10,7 @@ Appwrite currently reports two enabled Functions. The database schema snapshot d
 
 ## Source completeness
 
-This PR includes the recovered Cloudflare Worker source. The two Appwrite Function source archives were recovered separately and provided as the server-source ZIP; they still need to be committed from that ZIP before this repository can be called the complete backend source-of-truth. Do not infer that these docs contain those Appwrite source files.
+This PR includes the recovered Cloudflare Worker source. The two Appwrite Function source archives were recovered separately and provided as the server-source ZIP; they still need to be committed from that ZIP before this repository can be called the complete backend source-of-truth. Per-function lockfiles also remain to be generated once those Appwrite source folders are committed. The root lockfile covers the documentation/test package only.
 
 ## Database
 
@@ -37,10 +37,11 @@ See `appwrite/schema.snapshot.json`. It records table columns, types, required/a
 
 ```sh
 cd server
+npm ci
 npm test
 ```
 
-These tests validate documentation/schema consistency only. They do not call production, test sign-in, send email, or send push notifications.
+The GitHub Actions workflow runs the same schema/environment tests and checks Worker JavaScript syntax. These tests do not call production, test sign-in, send email, or send push notifications.
 
 ## Rollback
 
