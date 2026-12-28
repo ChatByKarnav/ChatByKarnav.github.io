@@ -1,0 +1,6 @@
+name = "chatbykarnav-push"
+main = "src/index.js"
+
+[[kv_namespaces]]
+binding = "PUSH_SUBSCRIPTIONS"
+id = "3b3346714f9b45d697777ee0a7a41301"

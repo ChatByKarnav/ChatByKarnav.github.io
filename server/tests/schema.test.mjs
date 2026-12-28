@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const schema=JSON.parse(await readFile(path.join(root,'appwrite/schema.snapshot.json'),'utf8'));
+const env=await readFile(path.join(root,'.env.example'),'utf8');
+test('snapshot contains all 16 live TablesDB tables',()=>{assert.equal(schema.databaseId,'default');assert.equal(schema.tables.length,16);});
+test('private safety, child, admin and gem tables remain row-secured',()=>{for(const id of ['childAccounts','safetyReports','adminAuth','adminAudit','gemWallets','gemRequests','gemTransactions']){const t=schema.tables.find(x=>x.id===id);assert.ok(t,id);assert.equal(t.rowSecurity,true,id);assert.deepEqual(t.permissions,[],id);}});
+test('important uniqueness indexes are present',()=>{const child=schema.tables.find(x=>x.id==='childAccounts');assert.ok(child.indexes.some(x=>x.key==='child_username_unique'));const wallet=schema.tables.find(x=>x.id==='gemWallets');assert.ok(wallet.indexes.some(x=>x.key==='gem_wallet_uid_unique'));});
+test('secret examples are blank',()=>{for(const key of ['AI_API_KEY','SMTP_PASS','ADMIN_OTP_SECRET','CHILD_RECOVERY_ENCRYPTION_KEY','CBK_PUSH_INTERNAL_SECRET','CBK_INVITE_SIGNING_SECRET'])assert.match(env,new RegExp('^'+key+'=$','m'));});
