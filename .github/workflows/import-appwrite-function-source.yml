@@ -2,6 +2,11 @@ name: Import recovered Appwrite Function source
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'CBK-Appwrite-function-source.zip'
+      - '.github/workflows/import-appwrite-function-source.yml'
 
 permissions:
   contents: write
