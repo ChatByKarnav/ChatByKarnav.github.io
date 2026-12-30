@@ -970,7 +970,7 @@
     const BUCKET_ID = '6af69e6400039d8f5222';
     const profilePermissions = (uid) => [Permission.read(Role.users()), Permission.update(Role.user(uid)), Permission.delete(Role.user(uid))];
     const memberPermissions = (members = [], ownerId = '') => { const ids=[...new Set([...(Array.isArray(members)?members:[]),ownerId].filter(Boolean))]; return [...ids.map(uid=>Permission.read(Role.user(uid))),...ids.map(uid=>Permission.update(Role.user(uid))),...(ownerId?[Permission.delete(Role.user(ownerId))]:[])]; };
-    const conversationPermissions = (members, admins=[]) => { const ids=[...new Set((members||[]).filter(Boolean))]; return [...ids.map(uid=>Permission.read(Role.user(uid))),...ids.map(uid=>Permission.update(Role.user(uid))),...[...new Set(admins.length?admins:ids)].map(uid=>Permission.delete(Role.user(uid)))]; };
+    const conversationPermissions = (members) => [...new Set((members||[]).filter(Boolean))].map(uid=>Permission.read(Role.user(uid)));
     const callPermissions=(caller,receiver)=>memberPermissions([caller,receiver],caller);
     const logPermissions=(participants,owner)=>memberPermissions(participants,owner);
     function permissionsForTableRow(tableId,data={}) { if(tableId==='publicProfiles'||tableId==='statuses') return profilePermissions(data.uid||user?.$id); if(tableId==='conversations') return conversationPermissions(data.members||[user?.$id],data.admins||[user?.$id]); if(tableId==='calls') return callPermissions(data.caller,data.receiver); if(tableId==='call_logs') return logPermissions(data.participants||[data.caller,data.receiver],data.caller||user?.$id); return []; }
@@ -1643,11 +1643,6 @@
             .catch(err => console.warn('Chat push notification request failed:', err));
         }
 
-        if (conversationId !== 'global') {
-          const preview = text ? text.slice(0, 100) : extra.mediaType === 'image' || extra.image ? '📷 Photo' : extra.mediaType === 'video' || extra.video ? '🎥 Video' : extra.mediaType === 'audio' || extra.audio ? '🎤 Voice note' : `📄 ${extra.fileName || 'File'}`;
-          // The messaging function updates the conversation preview with the message.
-
-        }
 
         textarea.value = '';
         selectedEffect = '';
@@ -2420,6 +2415,7 @@
     $('delete-account-btn').addEventListener('click', async () => {
       if (!user || !confirm('Are you sure? This will remove your profile and sign you out.')) return;
       try {
+        await window.CBKPushClient?.unsubscribeAccount();
         await awDb.deleteDocument(DB_ID, 'publicProfiles', user.$id).catch(() => {});
         await awAccount.deleteSession({ sessionId: 'current' });
         signedIn(null);
@@ -2438,6 +2434,7 @@
     $('logout').addEventListener('click', async () => {
       // Invalidate any older startup/session check before signing out.
       authStateVersion++;
+      try { await window.CBKPushClient?.unsubscribeAccount(); } catch (_) {}
       try { await awAccount.deleteSession({ sessionId: 'current' }); } catch (_) {}
       signedIn(null);
     });
