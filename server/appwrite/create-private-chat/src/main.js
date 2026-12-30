@@ -8,12 +8,46 @@ const BUCKET_ID = '6af69e6400039d8f5222';
 
 const uniqueIds = (values) => [...new Set((Array.isArray(values) ? values : []).filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()))];
 const rowData = (row) => ({ ...(row?.data || {}), ...(row || {}) });
-const participantPermissions = (members, admins = []) => {
-  const p = [];
-  for (const uid of uniqueIds(members)) p.push(Permission.read(Role.user(uid)), Permission.update(Role.user(uid)));
-  for (const uid of uniqueIds(admins)) p.push(Permission.delete(Role.user(uid)));
-  return p;
-};
+export const participantPermissions = (members) =>
+  uniqueIds(members).map(uid => Permission.read(Role.user(uid)));
+export const isConversationMember = (conversation, uid) =>
+  uniqueIds(conversation?.members).includes(uid);
+export const canEditMessage = (message, uid) => message?.sender === uid;
+export const canDeleteMessage = (message, conversation, uid) =>
+  canEditMessage(message, uid) ||
+  (conversation?.isGroup === true && uniqueIds(conversation?.admins).includes(uid));
+export function hasExactReadPermissions(permissions, readerIds) {
+  const expected = new Set(uniqueIds(readerIds).map(id =>
+    id === 'users' ? Permission.read(Role.users()) : Permission.read(Role.user(id))
+  ));
+  const actual = Array.isArray(permissions) ? permissions : [];
+  return actual.length === expected.size && actual.every(permission => expected.has(permission));
+}
+export const messagePermissionsFor = (message, conversation) =>
+  message?.convId === 'global' ? [Permission.read(Role.users())] : participantPermissions(conversation?.members);
+export const messagePreview = (message) =>
+  String(message?.text || (message?.image ? '📷 Photo' : message?.video ? '🎥 Video' :
+    message?.fileUrl ? `📄 ${message.fileName || 'File'}` : message?.audio ? '🎤 Voice note' : '')).slice(0, 100);
+export async function createMessageRow(db, { data, members }) {
+  return db.createRow({
+    databaseId: DATABASE_ID,
+    tableId: MESSAGES,
+    rowId: ID.unique(),
+    data,
+    permissions: data.convId === 'global'
+      ? [Permission.read(Role.users())]
+      : participantPermissions(members)
+  });
+}
+export async function updateConversationRow(db, conversationId, members, data) {
+  return db.updateRow({
+    databaseId: DATABASE_ID,
+    tableId: CONVERSATIONS,
+    rowId: conversationId,
+    data,
+    permissions: participantPermissions(members)
+  });
+}
 const fail = (res, message, status = 400) => res.json({ ok: false, error: message }, status);
 
 // Deterministic first-pass safety checks. Message text remains inside Appwrite.
@@ -96,7 +130,7 @@ export default async ({ req, res, log, error }) => {
       if (typeof id !== 'string' || !id || id === 'global') throw new Error('Choose a valid conversation.');
       const c = rowData(await db.getRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: id }));
       const members = uniqueIds(c.members);
-      if (!members.includes(uid)) throw new Error('You are not a member of this conversation.');
+      if (!isConversationMember({ members }, uid)) throw new Error('You are not a member of this conversation.');
       return { ...c, members, admins: uniqueIds(c.admins) };
     };
     const getMessage = async (id) => {
@@ -106,7 +140,14 @@ export default async ({ req, res, log, error }) => {
       const c = await getConversation(m.convId);
       return { message: m, conversation: c };
     };
-    const updateMessage = async (id, data) => db.updateRow({ databaseId: DATABASE_ID, tableId: MESSAGES, rowId: id, data });
+    const updateMessage = async (id, data, message, conversation) =>
+      db.updateRow({
+        databaseId: DATABASE_ID,
+        tableId: MESSAGES,
+        rowId: id,
+        data,
+        permissions: messagePermissionsFor(message, conversation)
+      });
 
     if (action === 'conversation') {
       const type = body.type;
@@ -129,7 +170,7 @@ export default async ({ req, res, log, error }) => {
         for (const member of members) if (member !== uid) await users.get(member);
         data = { name, peerName: name, members, admins, mutedBy: [], isGroup: true, lastMessage: 'Group created', createdBy: uid };
       } else return fail(res, 'Unknown conversation type.');
-      const conversation = await db.createRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: ID.unique(), data, permissions: participantPermissions(members, admins) });
+      const conversation = await db.createRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: ID.unique(), data, permissions: participantPermissions(members) });
       log(`Created ${type} conversation ${conversation.$id}.`);
       return res.json({ ok: true, conversation: rowData(conversation) });
     }
@@ -147,9 +188,9 @@ export default async ({ req, res, log, error }) => {
       if (body.fileId) {
         const file = await storage.getFile({ bucketId: BUCKET_ID, fileId: String(body.fileId) });
         const requiredReaders = convId === 'global' ? ['users'] : members;
-        const filePerms = Array.isArray(file.$permissions) ? file.$permissions : [];
-        const readable = (uid) => filePerms.some(p => p === `read("user:${uid}")` || p === 'read("users")');
-        if (requiredReaders.some(uid => !readable(uid))) return fail(res, 'The uploaded file is not shared securely with every chat member.', 403);
+        if (!hasExactReadPermissions(file.$permissions, requiredReaders)) {
+          return fail(res, 'The uploaded file permissions do not match this conversation.', 403);
+        }
         const url = `${endpoint.replace(/\/$/, '')}/storage/buckets/${BUCKET_ID}/files/${file.$id}/view?project=${projectId}`;
         const field = body.mediaType === 'image' ? 'image' : body.mediaType === 'video' ? 'video' : body.mediaType === 'audio' ? 'audio' : 'fileUrl';
         media[field] = url;
@@ -164,14 +205,14 @@ export default async ({ req, res, log, error }) => {
         forwarded: body.forwarded === true, deletedFor: [], reactions: '{}', deliveredTo: [uid], readBy: [uid],
         effect: ['slam', 'confetti', 'ink'].includes(body.effect) ? body.effect : ''
       };
-      const permissions = convId === 'global'
-        ? [Permission.read(Role.users()), Permission.update(Role.users()), Permission.delete(Role.user(uid))]
-        : participantPermissions(members, [uid]);
-      const created = await db.createRow({ databaseId: DATABASE_ID, tableId: MESSAGES, rowId: ID.unique(), data: payload, permissions });
+      const created = await createMessageRow(db, {
+        data: payload,
+        members: convId === 'global' ? ['users'] : members
+      });
       if (moderation.decision === 'flag') { try { await flagMessageForReview(db, { sender: uid, convId, messageId: created.$id, category: moderation.category }); } catch (e) { log(`Moderation review flag could not be recorded for ${created.$id}.`); } }
       if (convId !== 'global') {
         const preview = text ? text.slice(0, 100) : media.image ? '📷 Photo' : media.video ? '🎥 Video' : media.fileUrl ? `📄 ${payload.fileName || 'File'}` : '🎤 Voice note';
-        await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: convId, data: { lastMessage: preview } });
+        await updateConversationRow(db, convId, members, { lastMessage: preview });
       }
       return res.json({ ok: true, message: rowData(created) });
     }
@@ -189,23 +230,23 @@ export default async ({ req, res, log, error }) => {
         throw lookupError;
       }
       if (action === 'edit') {
-        if (message.sender !== uid) return fail(res, 'Only the sender can edit this message.', 403);
+        if (!canEditMessage(message, uid)) return fail(res, 'Only the sender can edit this message.', 403);
         const text = typeof body.text === 'string' ? body.text.trim().slice(0, 5000) : '';
         if (!text) return fail(res, 'Message text cannot be empty.');
         const moderation = moderateMessageText(text);
         if (moderation.decision === 'block') return fail(res, 'Edit blocked: profanity, bullying or threatening language was detected. Please rewrite it.', 422);
-        const updated = await updateMessage(body.messageId, { text });
+        const updated = await updateMessage(body.messageId, { text }, message, conversation);
         if (moderation.decision === 'flag') { try { await flagMessageForReview(db, { sender: uid, convId: message.convId, messageId: body.messageId, category: moderation.category }); } catch (e) { log(`Moderation review flag could not be recorded for ${body.messageId}.`); } }
         return res.json({ ok: true, message: rowData(updated) });
       }
       if (action === 'delete') {
-        if (message.sender !== uid && !conversation.admins.includes(uid)) return fail(res, 'Only the sender or a group admin can delete this message.', 403);
+        if (!canDeleteMessage(message, conversation, uid)) return fail(res, 'Only the sender or a group admin can delete this message.', 403);
         await db.deleteRow({ databaseId: DATABASE_ID, tableId: MESSAGES, rowId: body.messageId });
         return res.json({ ok: true });
       }
       if (action === 'deleteForMe') {
         const deletedFor = uniqueIds([...uniqueIds(message.deletedFor), uid]);
-        const updated = await updateMessage(body.messageId, { deletedFor });
+        const updated = await updateMessage(body.messageId, { deletedFor }, message, conversation);
         return res.json({ ok: true, message: rowData(updated) });
       }
       if (action === 'react') {
@@ -215,11 +256,11 @@ export default async ({ req, res, log, error }) => {
         try { reactions = typeof message.reactions === 'string' ? JSON.parse(message.reactions || '{}') : (message.reactions || {}); } catch { reactions = {}; }
         if (!reactions || typeof reactions !== 'object' || Array.isArray(reactions)) reactions = {};
         if (reactions[uid] === emoji) delete reactions[uid]; else reactions[uid] = emoji;
-        const updated = await updateMessage(body.messageId, { reactions: JSON.stringify(reactions).slice(0, 2000) });
+        const updated = await updateMessage(body.messageId, { reactions: JSON.stringify(reactions).slice(0, 2000) }, message, conversation);
         return res.json({ ok: true, message: rowData(updated) });
       }
       const receiptType = body.receiptType === 'delivered' ? 'deliveredTo' : 'readBy';
-      const updated = await updateMessage(body.messageId, { [receiptType]: uniqueIds([...uniqueIds(message[receiptType]), uid]) });
+      const updated = await updateMessage(body.messageId, { [receiptType]: uniqueIds([...uniqueIds(message[receiptType]), uid]) }, message, conversation);
       return res.json({ ok: true, message: rowData(updated) });
     }
 
@@ -240,8 +281,8 @@ export default async ({ req, res, log, error }) => {
         if (members.length >= 100) return fail(res, 'This group is full.');
         members.push(uid);
         const admins = uniqueIds(c.admins);
-        await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: invite.convId, data: { members }, permissions: participantPermissions(members, admins) });
-        await db.createRow({ databaseId: DATABASE_ID, tableId: MESSAGES, rowId: ID.unique(), data: { convId: invite.convId, sender: 'system', senderName: 'System', text: 'A member joined the group.', deletedFor: [], reactions: '{}', deliveredTo: [], readBy: [] }, permissions: participantPermissions(members, admins) });
+        await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: invite.convId, data: { members }, permissions: participantPermissions(members) });
+        await db.createRow({ databaseId: DATABASE_ID, tableId: MESSAGES, rowId: ID.unique(), data: { convId: invite.convId, sender: 'system', senderName: 'System', text: 'A member joined the group.', deletedFor: [], reactions: '{}', deliveredTo: [], readBy: [] }, permissions: participantPermissions(members) });
       }
       return res.json({ ok: true, conversation: { ...c, members } });
     }
@@ -256,7 +297,7 @@ export default async ({ req, res, log, error }) => {
       else if (body.operation === 'demote') { if (target === uid) return fail(res, 'You cannot remove your own admin role.'); admins = admins.filter(id => id !== target); }
       else if (body.operation === 'remove') { if (target === uid) return fail(res, 'You cannot remove yourself as the only acting admin.'); members = members.filter(id => id !== target); admins = admins.filter(id => id !== target); }
       else return fail(res, 'Unknown group management operation.');
-      const updated = await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: body.convId, data: { members, admins }, permissions: participantPermissions(members, admins) });
+      const updated = await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: body.convId, data: { members, admins }, permissions: participantPermissions(members) });
       return res.json({ ok: true, conversation: rowData(updated) });
     }
 
@@ -265,7 +306,7 @@ export default async ({ req, res, log, error }) => {
       const { message } = await getMessage(body.messageId);
       if (message.convId !== body.convId) return fail(res, 'That message is not in this conversation.');
       const preview = `📌 ${String(message.text || 'Pinned Media').slice(0, 90)}`;
-      const updated = await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: body.convId, data: { lastMessage: preview } });
+      const updated = await updateConversationRow(db, body.convId, c.members, { lastMessage: preview });
       return res.json({ ok: true, conversation: rowData(updated) });
     }
 
@@ -284,18 +325,23 @@ export default async ({ req, res, log, error }) => {
         if (!match) return fail(res, 'This attachment cannot be securely forwarded.', 400);
         const fileId = match[1];
         const file = await storage.getFile({ bucketId: BUCKET_ID, fileId });
-        const perms = Array.isArray(file.$permissions) ? file.$permissions : [];
-        const allowed = (p) => perms.includes(p);
-        const needed = target.members.map(id => `read("user:${id}")`);
-        if (needed.some(p => !allowed(p))) {
-          const merged = [...new Set([...perms, ...needed])];
-          await storage.updateFile({ bucketId: BUCKET_ID, fileId, permissions: merged });
+        const sourceReaders = original.convId === 'global' ? ['users'] : source.conversation.members;
+        if (!hasExactReadPermissions(file.$permissions, sourceReaders)) {
+          return fail(res, 'This attachment is not restricted to its original conversation.', 403);
+        }
+        if (original.convId !== 'global') {
+          const readers = uniqueIds([...sourceReaders, ...target.members]);
+          await storage.updateFile({
+            bucketId: BUCKET_ID,
+            fileId,
+            permissions: participantPermissions(readers)
+          });
         }
       }
-      const created = await db.createRow({ databaseId: DATABASE_ID, tableId: MESSAGES, rowId: ID.unique(), data, permissions: participantPermissions(target.members, [uid]) });
+      const created = await createMessageRow(db, { data, members: target.members });
       if (moderation.decision === 'flag') { try { await flagMessageForReview(db, { sender: uid, convId: body.targetConvId, messageId: created.$id, category: moderation.category }); } catch (e) { log(`Moderation review flag could not be recorded for ${created.$id}.`); } }
       const preview = String(data.text || (data.image ? '📷 Photo' : data.video ? '🎥 Video' : data.fileUrl ? `📄 ${data.fileName || 'File'}` : '🎤 Voice note')).slice(0, 100);
-      await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: body.targetConvId, data: { lastMessage: preview } });
+      await updateConversationRow(db, body.targetConvId, target.members, { lastMessage: preview });
       return res.json({ ok: true, message: rowData(created) });
     }
 
@@ -321,7 +367,7 @@ export default async ({ req, res, log, error }) => {
         patch.peerName = name;
       }
       if (!Object.keys(patch).length) return fail(res, 'No permitted conversation changes supplied.');
-      const updated = await db.updateRow({ databaseId: DATABASE_ID, tableId: CONVERSATIONS, rowId: body.convId, data: patch });
+      const updated = await updateConversationRow(db, body.convId, c.members, patch);
       return res.json({ ok: true, conversation: rowData(updated) });
     }
 

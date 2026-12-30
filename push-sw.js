@@ -1,6 +1,40 @@
-/* ChatByKarnav Web Push service worker.
- * Displays only generic notification text; message contents are never included.
+/* ChatByKarnav service worker:
+ * handles generic Web Push notifications and root-scope offline caching.
+ * No message contents or user identifiers are stored in notifications.
  */
+const CACHE_NAME = 'chatbykarnav-v5-push-offline';
+const ASSETS = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/lgo.png',
+  '/favicon.svg',
+  '/assets/cbk-app-icon.svg',
+  '/assets/cbk-logo-mark.svg'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith(fetch(request).catch(() => caches.match(request)));
+});
+
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch (_) {}

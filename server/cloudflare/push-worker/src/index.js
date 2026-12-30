@@ -1,9 +1,146 @@
-const APPWRITE_ENDPOINT='https://nyc.cloud.appwrite.io/v1', APPWRITE_PROJECT='6af69d7f00178e3e64c2', ORIGIN='https://chatbykarnav.github.io';
-const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
-const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
-const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Appwrite-JWT','Vary':'Origin'}});
-async function identify(req){const jwt=req.headers.get('X-Appwrite-JWT');if(!jwt||jwt.length>8192)throw Error('unauthorized');const r=await fetch(APPWRITE_ENDPOINT+'/account',{headers:{'X-Appwrite-Project':APPWRITE_PROJECT,'X-Appwrite-JWT':jwt}});if(!r.ok)throw Error('unauthorized');const u=await r.json();if(!u.$id)throw Error('unauthorized');return u;}
-async function hkdf(ikm,salt,info,len){const k=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},k,len*8));}
-async function encrypt(sub,payload){const ua=unb64(sub.keys.p256dh),auth=unb64(sub.keys.auth),receiver=await crypto.subtle.importKey('raw',ua,{name:'ECDH',namedCurve:'P-256'},false,[]),sender=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']),shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:receiver},sender.privateKey,256)),pub=new Uint8Array(await crypto.subtle.exportKey('raw',sender.publicKey)),info=new Uint8Array([...new TextEncoder().encode('WebPush: info\0'),...ua,...pub]),ikm=await hkdf(shared,auth,info,32),salt=crypto.getRandomValues(new Uint8Array(16)),cek=await hkdf(ikm,salt,new TextEncoder().encode('Content-Encoding: aes128gcm\0'),16),nonce=await hkdf(ikm,salt,new TextEncoder().encode('Content-Encoding: nonce\0'),12),key=await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['encrypt']),plain=new Uint8Array([...new TextEncoder().encode(JSON.stringify(payload)),2]),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},key,plain)),out=new Uint8Array(21+pub.length+cipher.length);out.set(salt);out.set([0,0,16,0],16);out[20]=pub.length;out.set(pub,21);out.set(cipher,21+pub.length);return out;}
-async function sendPush(sub,env){const u=new URL(sub.endpoint),key=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:env.VAPID_PUBLIC_X,y:env.VAPID_PUBLIC_Y,d:env.VAPID_PRIVATE_KEY,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['sign']),enc=s=>b64u(new TextEncoder().encode(s)),h=enc(JSON.stringify({typ:'JWT',alg:'ES256'})),p=enc(JSON.stringify({aud:u.origin,exp:Math.floor(Date.now()/1000)+3600,sub:'mailto:karnavgandhi21@gmail.com'})),input=h+'.'+p,sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(input)),token=input+'.'+b64u(sig),data=await encrypt(sub,{title:'ChatByKarnav',body:'You have a new notification. Open ChatByKarnav to view it.',url:'/'});return fetch(sub.endpoint,{method:'POST',headers:{Authorization:'vapid t='+token+', k='+env.VAPID_PUBLIC_KEY,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','TTL':'60','Urgency':'normal'},body:data});}
-export default {async fetch(req,env){const path=new URL(req.url).pathname,origin=req.headers.get('Origin')||'';if(req.method==='OPTIONS')return new Response(null,{headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Appwrite-JWT'}});if(path!=='/send'&&origin!==ORIGIN)return json({ok:false,error:'origin_not_allowed'},403);if(req.method!=='POST')return json({ok:false,error:'method_not_allowed'},405);let b;try{b=await req.json();}catch{return json({ok:false,error:'invalid_json'},400);}try{if(path==='/subscribe'||path==='/unsubscribe'){const user=await identify(req),id='user:'+user.$id;if(path==='/unsubscribe'){await env.PUSH_SUBSCRIPTIONS.delete(id);return json({ok:true});}const s=b.subscription;if(!s||typeof s.endpoint!=='string'||!s.endpoint.startsWith('https://')||!s.keys?.p256dh||!s.keys?.auth||s.endpoint.length>2048)return json({ok:false,error:'invalid_subscription'},400);await env.PUSH_SUBSCRIPTIONS.put(id,JSON.stringify({endpoint:s.endpoint,keys:s.keys}),{expirationTtl:15552000});return json({ok:true});}if(path==='/send'){if(!env.INTERNAL_SECRET||req.headers.get('X-CBK-Internal-Secret')!==env.INTERNAL_SECRET)return json({ok:false,error:'unauthorized'},401);const uid=typeof b.targetUid==='string'?b.targetUid:'';if(!uid||uid.length>64)return json({ok:false,error:'invalid_target'},400);const raw=await env.PUSH_SUBSCRIPTIONS.get('user:'+uid);if(!raw)return json({ok:true,skipped:true});const s=JSON.parse(raw),r=await sendPush(s,env);if(r.status===404||r.status===410)await env.PUSH_SUBSCRIPTIONS.delete('user:'+uid);return json({ok:r.status>=200&&r.status<300,status:r.status});}return json({ok:false,error:'not_found'},404);}catch(e){const unauthorized=e.message==='unauthorized';return json({ok:false,error:unauthorized?'unauthorized':'request_failed'},unauthorized?401:500);}}};
+const APPWRITE_ENDPOINT='https://nyc.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT='6af69d7f00178e3e64c2';
+const ALLOWED_ORIGIN='https://chatbykarnav.github.io';
+
+const json=(payload,status=200)=>new Response(JSON.stringify(payload),{
+  status,
+  headers:{
+    'Content-Type':'application/json',
+    'Access-Control-Allow-Origin':ALLOWED_ORIGIN,
+    'Access-Control-Allow-Methods':'POST, OPTIONS',
+    'Access-Control-Allow-Headers':'Content-Type, X-Appwrite-JWT',
+    'Vary':'Origin'
+  }
+});
+const b64u=value=>btoa(String.fromCharCode(...new Uint8Array(value))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+const unb64=value=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));
+
+async function identify(req){
+  const jwt=req.headers.get('X-Appwrite-JWT');
+  if(!jwt||jwt.length>8192)throw Error('unauthorized');
+  const response=await fetch(`${APPWRITE_ENDPOINT}/account`,{headers:{'X-Appwrite-Project':APPWRITE_PROJECT,'X-Appwrite-JWT':jwt}});
+  if(!response.ok)throw Error('unauthorized');
+  const user=await response.json();
+  if(!user.$id)throw Error('unauthorized');
+  return user;
+}
+async function hkdf(ikm,salt,info,length){
+  const key=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},key,length*8));
+}
+async function encryptSubscription(subscription,payload){
+  const receiverBytes=unb64(subscription.keys.p256dh);
+  const auth=unb64(subscription.keys.auth);
+  const receiver=await crypto.subtle.importKey('raw',receiverBytes,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const sender=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:receiver},sender.privateKey,256));
+  const senderPublic=new Uint8Array(await crypto.subtle.exportKey('raw',sender.publicKey));
+  const info=new Uint8Array([...new TextEncoder().encode('WebPush: info\0'),...receiverBytes,...senderPublic]);
+  const ikm=await hkdf(shared,auth,info,32);
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const key=await hkdf(ikm,salt,new TextEncoder().encode('Content-Encoding: aes128gcm\0'),16);
+  const nonce=await hkdf(ikm,salt,new TextEncoder().encode('Content-Encoding: nonce\0'),12);
+  const aesKey=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']);
+  const plaintext=new Uint8Array([...new TextEncoder().encode(JSON.stringify(payload)),2]);
+  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},aesKey,plaintext));
+  const output=new Uint8Array(21+senderPublic.length+ciphertext.length);
+  output.set(salt);
+  output.set([0,0,16,0],16);
+  output[20]=senderPublic.length;
+  output.set(senderPublic,21);
+  output.set(ciphertext,21+senderPublic.length);
+  return output;
+}
+async function sendPush(subscription,env){
+  const endpoint=new URL(subscription.endpoint);
+  const privateKey=await crypto.subtle.importKey('jwk',{
+    kty:'EC',crv:'P-256',x:env.VAPID_PUBLIC_X,y:env.VAPID_PUBLIC_Y,d:env.VAPID_PRIVATE_KEY,ext:true
+  },{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const encode=value=>b64u(new TextEncoder().encode(value));
+  const header=encode(JSON.stringify({typ:'JWT',alg:'ES256'}));
+  const claims=encode(JSON.stringify({aud:endpoint.origin,exp:Math.floor(Date.now()/1000)+3600,sub:'mailto:karnavgandhi21@gmail.com'}));
+  const unsigned=`${header}.${claims}`;
+  const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},privateKey,new TextEncoder().encode(unsigned));
+  const token=`${unsigned}.${b64u(signature)}`;
+  const body=await encryptSubscription(subscription,{
+    title:'ChatByKarnav',
+    body:'You have a new notification.',
+    url:'/'
+  });
+  return fetch(subscription.endpoint,{
+    method:'POST',
+    headers:{
+      Authorization:`vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`,
+      'Content-Encoding':'aes128gcm',
+      'Content-Type':'application/octet-stream',
+      TTL:'60',
+      Urgency:'normal'
+    },
+    body
+  });
+}
+function validSubscription(subscription){
+  return !!subscription&&typeof subscription.endpoint==='string'&&subscription.endpoint.startsWith('https://')&&
+    subscription.endpoint.length<=2048&&typeof subscription.keys?.p256dh==='string'&&
+    typeof subscription.keys?.auth==='string';
+}
+async function readSubscriptions(kv,uid){
+  const raw=await kv.get(`user:${uid}`);
+  if(!raw)return [];
+  try{
+    const parsed=JSON.parse(raw);
+    if(Array.isArray(parsed))return parsed.filter(validSubscription);
+    return validSubscription(parsed)?[parsed]:[];
+  }catch(_){return [];}
+}
+async function writeSubscriptions(kv,uid,subscriptions){
+  if(!subscriptions.length)await kv.delete(`user:${uid}`);
+  else await kv.put(`user:${uid}`,JSON.stringify(subscriptions),{expirationTtl:15552000});
+}
+
+export default{async fetch(req,env){
+  const url=new URL(req.url),path=url.pathname,origin=req.headers.get('Origin')||'';
+  if(req.method==='OPTIONS')return new Response(null,{headers:{
+    'Access-Control-Allow-Origin':ALLOWED_ORIGIN,
+    'Access-Control-Allow-Methods':'POST, OPTIONS',
+    'Access-Control-Allow-Headers':'Content-Type, X-Appwrite-JWT'
+  }});
+  if(path!=='/send'&&origin!==ALLOWED_ORIGIN)return json({ok:false,error:'origin_not_allowed'},403);
+  if(req.method!=='POST')return json({ok:false,error:'method_not_allowed'},405);
+  let body;
+  try{body=await req.json();}catch(_){return json({ok:false,error:'invalid_json'},400);}
+  try{
+    if(path==='subscribe'||path==='/subscribe'||path==='unsubscribe'||path==='/unsubscribe'){
+      const normalized=path.replace(/^\//,'');
+      const user=await identify(req);
+      const incoming=body.subscription;
+      if(!validSubscription(incoming))return json({ok:false,error:'invalid_subscription'},400);
+      const existing=await readSubscriptions(env.PUSH_SUBSCRIPTIONS,user.$id);
+      const remaining=existing.filter(item=>item.endpoint!==incoming.endpoint);
+      if(normalized==='subscribe')remaining.push(incoming);
+      await writeSubscriptions(env.PUSH_SUBSCRIPTIONS,user.$id,remaining);
+      return json({ok:true});
+    }
+    if(path==='send'||path==='/send'){
+      if(!env.INTERNAL_SECRET||req.headers.get('X-CBK-Internal-Secret')!==env.INTERNAL_SECRET)return json({ok:false,error:'unauthorized'},401);
+      const uid=typeof body.targetUid==='string'?body.targetUid:'';
+      if(!uid||uid.length>64)return json({ok:false,error:'invalid_target'},400);
+      const subscriptions=await readSubscriptions(env.PUSH_SUBSCRIPTIONS,uid);
+      if(!subscriptions.length)return json({ok:true,skipped:true});
+      let sent=0;
+      const retained=[];
+      for(const subscription of subscriptions){
+        const response=await sendPush(subscription,env);
+        if(response.status===404||response.status===410)continue;
+        retained.push(subscription);
+        if(response.ok)sent++;
+      }
+      await writeSubscriptions(env.PUSH_SUBSCRIPTIONS,uid,retained);
+      return json({ok:true,sent,status:sent>0?200:202});
+    }
+    return json({ok:false,error:'not_found'},404);
+  }catch(error){
+    const unauthorized=error.message==='unauthorized';
+    return json({ok:false,error:unauthorized?'unauthorized':'request_failed'},unauthorized?401:500);
+  }
+}};

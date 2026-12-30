@@ -824,18 +824,27 @@ export default async ({ req, res, log, error }) => {
       let sent = 0;
       let pushRequested = 0;
       for (const uid of recipients) {
-        // Push is independent of optional email preferences and is always generic.
-        await notify(uid, 'New ChatByKarnav message', 'You have a new message.');
-        pushRequested++;
         const recipient = await users.get(uid);
         const prefs = recipient.prefs && typeof recipient.prefs === 'object' ? recipient.prefs : {};
+        let updatedPrefs = { ...prefs };
+        const child = await findChildAccount(tables, uid);
+        if (!child) {
+          const lastPush = Number(prefs.cbkLastPushAt || 0);
+          if (!lastPush || Date.now() - lastPush >= 10 * 60 * 1000) {
+            await notify(uid, 'New ChatByKarnav message', 'You have a new message.');
+            pushRequested++;
+            updatedPrefs.cbkLastPushAt = Date.now();
+          }
+        }
         const lastSent = Number(prefs.cbkLastMessageEmailAt || 0);
         if (prefs.emailUpdates === false || (lastSent && Date.now() - lastSent < 10 * 60 * 1000)) continue;
         const senderName = cleanText(message.senderName || currentUser.name || 'A member', 80);
         const result = await sendUserNotice(recipient, `${senderName} sent you a message on ChatByKarnav`, 'New message', `${senderName} sent you a new message.`, 'Sign in to ChatByKarnav to read it.');
         if (result.sent) {
-          await users.updatePrefs({ userId: uid, prefs: { ...prefs, cbkLastMessageEmailAt: Date.now() } });
+          await users.updatePrefs({ userId: uid, prefs: { ...updatedPrefs, cbkLastMessageEmailAt: Date.now() } });
           sent++;
+        } else if (updatedPrefs.cbkLastPushAt !== prefs.cbkLastPushAt) {
+          await users.updatePrefs({ userId: uid, prefs: updatedPrefs });
         }
       }
       return json(res, 200, { ok: true, sent, pushRequested, throttled: true });
