@@ -81,6 +81,8 @@
   let storeOwned = new Set();
   let storeFilter = 'all';
   let equippedTheme = '';
+  let equippedItems = { frames: '', avatar: '', badges: '' };
+  const syncCosmetics = () => { if (window.CBKCosmetics) window.CBKCosmetics.setSelf({ owned: [...storeOwned], equipped: equippedItems }); };
   const THEME_CSS_VARS = ['--bg-gradient','--glass','--glass-strong','--glass-subtle','--glass-border','--bubble','--line','--blue','--blue-glass'];
   const DEFAULT_THEME_VARS = Object.fromEntries(THEME_CSS_VARS.map(key => [key, getComputedStyle(document.documentElement).getPropertyValue(key)]));
   const THEME_PALETTES = {
@@ -126,7 +128,9 @@
     const data = await api('gems.store.list');
     storeOwned = new Set(data.owned || []);
     equippedTheme = String(data.equippedTheme || '');
+    equippedItems = Object.assign({ frames: '', avatar: '', badges: '' }, data.equipped || {});
     restoreGemTheme();
+    syncCosmetics();
     $('cbk-gems-store-filters').innerHTML = '<button type="button" class="btn secondary" data-store-filter="all">All (150)</button>' + Object.entries(STORE.categories).map(([id,label]) => '<button type="button" class="btn secondary" data-store-filter="'+esc(id)+'">'+esc(label)+'</button>').join('');
     renderStore();
   }
@@ -134,8 +138,16 @@
     const list = STORE.items.filter(item => storeFilter === 'all' || item.category === storeFilter);
     $('cbk-gems-store-grid').innerHTML = list.map(item => {
       const owned = storeOwned.has(item.id);
-      return '<article class="cbk-gem-store-card"><strong>'+esc(item.name)+'</strong><span class="muted">'+esc(STORE.categories[item.category])+'</span><span>💎 '+item.price+' gems</span><p class="muted">'+(owned?'Permanently unlocked':'One-time purchase · permanent')+'</p>'+(owned?'<button class="btn secondary" type="button" data-store-equip="'+esc(item.id)+'">Use this item</button>':'<button class="btn primary" type="button" data-store-buy="'+esc(item.id)+'">Unlock</button>')+'</article>';
+      const inUse = item.category === 'themes' ? equippedTheme === item.id : equippedItems[item.category] === item.id;
+      let action;
+      if (!owned) action = '<button class="btn primary" type="button" data-store-buy="'+esc(item.id)+'">Unlock</button>';
+      else if (item.category === 'stickers') action = '<button class="btn secondary" type="button" data-store-equip="'+esc(item.id)+'">How to use</button>';
+      else if (inUse) action = '<button class="btn secondary" type="button" data-store-unequip="'+esc(item.id)+'">Remove</button>';
+      else action = '<button class="btn secondary" type="button" data-store-equip="'+esc(item.id)+'">Use this item</button>';
+      const status = !owned ? 'One-time purchase · permanent' : inUse ? 'In use' : 'Permanently unlocked';
+      return '<article class="cbk-gem-store-card"><div data-cbk-preview="'+esc(item.id)+'"></div><strong>'+esc(item.name)+'</strong><span class="muted">'+esc(STORE.categories[item.category])+'</span><span>💎 '+item.price+' gems</span><p class="muted">'+status+'</p>'+action+'</article>';
     }).join('');
+    if (window.CBKCosmetics) window.CBKCosmetics.mountPreviews($('cbk-gems-store-grid'));
   }
   $('cbk-gems-store-filters').addEventListener('click', e => {
     const btn=e.target.closest('[data-store-filter]'); if(!btn)return;
@@ -144,23 +156,43 @@
   $('cbk-gems-store-grid').addEventListener('click', async e => {
     const buy=e.target.closest('[data-store-buy]');
     const equip=e.target.closest('[data-store-equip]');
+    const unequip=e.target.closest('[data-store-unequip]');
+    if(unequip) {
+      const item=STORE.items.find(x=>x.id===unequip.dataset.storeUnequip);
+      if(!item) return;
+      unequip.disabled=true;
+      try {
+        await api('gems.store.equip',{category:item.category,itemId:''});
+        if(item.category==='themes') { equippedTheme=''; restoreGemTheme(); }
+        else { equippedItems={...equippedItems,[item.category]:''}; syncCosmetics(); }
+        $('cbk-gems-equipped').textContent='Removed: '+item.name+'.';
+        renderStore();
+        say(item.name+' removed.');
+      } catch(err) { say(err.message||'Could not remove this item.',true); unequip.disabled=false; }
+      return;
+    }
     if(equip) {
       const item=STORE.items.find(x=>x.id===equip.dataset.storeEquip);
       if(!item || !storeOwned.has(item.id)) return;
-      if(item.category==='themes') {
-        equip.disabled=true;
-        try {
-          const result=await api('gems.store.equip',{itemId:item.id});
+      if(item.category==='stickers') {
+        say('Sticker pack unlocked! Open the 🎨 button in any chat and choose "My packs" to send these stickers.');
+        return;
+      }
+      equip.disabled=true;
+      try {
+        const result=await api('gems.store.equip',{itemId:item.id,category:item.category});
+        if(item.category==='themes') {
           equippedTheme=result.equippedTheme || item.id;
           applyGemTheme(equippedTheme);
           $('cbk-gems-equipped').textContent='Active theme: '+item.name+'. It is saved to your account and will return on your next sign-in.';
-          renderStore();
-          say('Theme applied successfully.');
-        } catch(err) { say(err.message||'Could not apply this theme.',true); equip.disabled=false; }
-        return;
-      }
-      localStorage.setItem('cbk_gems_equipped_'+item.category,item.id);
-      $('cbk-gems-equipped').textContent='Selected: '+item.name+'. This unlock is saved to this browser; account ownership is permanent.';
+        } else {
+          equippedItems={...equippedItems,[item.category]:result.equippedItem || item.id};
+          syncCosmetics();
+          $('cbk-gems-equipped').textContent='Using: '+item.name+'. It is saved to your account and shows on every device.';
+        }
+        renderStore();
+        say(item.category==='themes'?'Theme applied successfully.':item.name+' is now active.');
+      } catch(err) { say(err.message||'Could not use this item.',true); equip.disabled=false; }
       return;
     }
     if(!buy)return;
@@ -168,6 +200,7 @@
     try {
       const result=await api('gems.store.buy',{itemId:buy.dataset.storeBuy});
       storeOwned.add(buy.dataset.storeBuy);
+      syncCosmetics();
       await refreshBalance();
       renderStore();
       say(result.alreadyOwned?'You already own this item.':'Unlocked permanently! Enjoy your new reward.');
