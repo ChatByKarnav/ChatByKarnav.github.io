@@ -3579,7 +3579,7 @@
       if (messages) { new MutationObserver(announce).observe(messages, { childList: true, subtree: true }); announce(); }
 
       const net = () => {
-        if (document.visibilityState !== 'hidden') document.title = navigator.onLine ? 'ChatByKarnav – Private Community Messaging' : 'Offline | ChatByKarnav';
+        if (document.visibilityState !== 'hidden') document.title = navigator.onLine ? 'ChatByKarnav | Chat, Connect & Explore' : 'Offline | ChatByKarnav';
         toast(navigator.onLine ? 'You are back online.' : 'You are offline. Your draft stays saved on this device.');
       };
       window.addEventListener('offline', net);
@@ -3589,7 +3589,7 @@
           stopTyping();
         } else if (document.visibilityState === 'visible') {
           unreadBgCount = 0;
-          document.title = navigator.onLine ? 'ChatByKarnav – Private Community Messaging' : 'Offline | ChatByKarnav';
+          document.title = navigator.onLine ? 'ChatByKarnav | Chat, Connect & Explore' : 'Offline | ChatByKarnav';
         }
       });
       window.addEventListener('pagehide', () => { stopTyping(); saveDraft(); });
