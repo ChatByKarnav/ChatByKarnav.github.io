@@ -1,6 +1,6 @@
 # ChatByKarnav Web Push migration (staged)
 
-**Status: Web Push is live in Main and Beta as an opt-in profile toggle (`push-client.js`, `push-sw.js`). Child accounts are excluded client-side. The Cloudflare Worker source and the server-side parent-consent gate described below are not in this repository, so they must be confirmed separately.**
+**Status: Web Push is implemented in Main and Beta with `push-client.js` and a shared root-scope `push-sw.js`. Source changes are not deployed; production Appwrite and Cloudflare state still require separate authorization. Child accounts are excluded by the client and `beta-api` fail-closed push dispatch.**
 
 This migration replaces OneSignal with the browser Web Push API and a Cloudflare Worker. It does not introduce Firebase/FCM, Firestore, a new database, or a new push SaaS.
 
@@ -53,10 +53,11 @@ The US FTC's COPPA FAQ specifically treats push notification device information 
 
 ## Current blockers before cutover
 
-- Existing Worker source for `chatbykarnav-push.karnavgandhi21.workers.dev` is not in this repository and was not accessible for read-only inspection. Its current OneSignal behavior cannot safely be replaced by assumption.
-- The authoritative parent-consent data model/action is not yet connected to a Worker-verifiable consent endpoint.
-- A WebCrypto-based Web Push package must pass dependency/license/security review before inclusion.
-- Cloudflare KV namespace, Worker secrets and VAPID keys have not been created; no deployment has occurred.
+- Deploy the reviewed Worker source and bind its `PUSH_SUBSCRIPTIONS` KV namespace.
+- Confirm the live Worker environment values and VAPID key pair match the browser public key.
+- Confirm the live Appwrite `beta-api` has `CBK_PUSH_INTERNAL_SECRET` matching the Worker `INTERNAL_SECRET`.
+- Complete browser/device, account-switching, child-account, expired-subscription and notification-click testing.
+- Production deployment remains separately authorized.
 
 ## References
 
