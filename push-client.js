@@ -2,8 +2,6 @@
   'use strict';
   const WORKER = 'https://chatbykarnav-push.karnavgandhi21.workers.dev';
   const VAPID_PUBLIC_KEY = 'BMqR2kAum8pDyB_FbBGzperuAzk6q2o2hJZRTpxdB9-DYaINUrtaJeUUKLgL967q1ziLjQzkiXfNf2pYCHQmg7c';
-  const ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
-  const PROJECT = '6af69d7f00178e3e64c2';
   const decodeKey = value => {
     const padding = '='.repeat((4 - value.length % 4) % 4);
     const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
@@ -39,6 +37,36 @@
     }
     const pushAllowed = () => typeof auth.canUsePush === 'function' && auth.canUsePush() === true;
 
+    const unsubscribeBrowser = async () => {
+      const currentRegistration = registration ||
+        await navigator.serviceWorker.getRegistration('/').catch(() => null);
+      if (!currentRegistration) return;
+      const subscription = await currentRegistration.pushManager.getSubscription();
+      if (subscription) await subscription.unsubscribe();
+    };
+
+    const unsubscribeAccount = async () => {
+      const current = auth.getUser();
+      if (!current || !current.$id) {
+        await unsubscribeBrowser();
+        return;
+      }
+      const jwt = (await auth.createJWT()).jwt;
+      const currentRegistration = registration ||
+        await navigator.serviceWorker.getRegistration('/').catch(() => null);
+      if (!currentRegistration) return;
+      const subscription = await currentRegistration.pushManager.getSubscription();
+      if (subscription) {
+        await callWorker('/unsubscribe', jwt, subscription.toJSON());
+        await subscription.unsubscribe();
+      }
+    };
+
+    window.CBKPushClient = Object.freeze({
+      unsubscribeBrowser,
+      unsubscribeAccount
+    });
+
     const callWorker = async (path, jwt, subscription) => {
       const response = await fetch(WORKER + path, {
         method: 'POST',
@@ -60,6 +88,7 @@
         toggle.checked = false;
         toggle.disabled = true;
         setStatus(status, 'Sign in to manage push notifications.');
+        await unsubscribeBrowser();
         return;
       }
       if (!pushAllowed()) {
@@ -67,6 +96,7 @@
         toggle.checked = false;
         toggle.disabled = true;
         setStatus(status, 'Push notifications are not available for this account.');
+        try { await unsubscribeAccount(); } catch (_) {}
         return;
       }
       toggle.disabled = true;
@@ -77,7 +107,12 @@
         if (existing) {
           // Re-associate an already-consented browser subscription with the signed-in account.
           const jwt = (await auth.createJWT()).jwt;
-          await callWorker('/subscribe', jwt, existing.toJSON());
+          try {
+            await callWorker('/subscribe', jwt, existing.toJSON());
+          } catch (error) {
+            await existing.unsubscribe().catch(() => {});
+            throw error;
+          }
         }
         toggle.checked = !!existing;
         setStatus(status, existing ? 'Push notifications are enabled on this device.' : 'Push notifications are off on this device.');
@@ -94,6 +129,7 @@
       busy = true;
       toggle.disabled = true;
       const enable = toggle.checked;
+      let newSubscription = null;
       // Safari/iOS only shows the permission prompt if it is requested straight from the tap,
       // before any await, so start the request here and wait for the answer further down.
       const permissionRequest = enable && pushAllowed() ? Notification.requestPermission() : null;
@@ -108,11 +144,11 @@
         const jwt = (await auth.createJWT()).jwt;
         registration ||= await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
         if (enable) {
-          const subscription = await registration.pushManager.subscribe({
+          newSubscription = await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: decodeKey(VAPID_PUBLIC_KEY)
           });
-          await callWorker('/subscribe', jwt, subscription.toJSON());
+          await callWorker('/subscribe', jwt, newSubscription.toJSON());
           setStatus(status, 'Push notifications enabled on this device.');
         } else {
           const subscription = await registration.pushManager.getSubscription();
@@ -123,8 +159,17 @@
           setStatus(status, 'Push notifications disabled on this device.');
         }
       } catch (error) {
+        let message = error.message || 'Could not update push notification settings.';
+        if (enable && newSubscription) {
+          try {
+            await newSubscription.unsubscribe();
+          } catch (cleanupError) {
+            message += ' The browser subscription could not be removed: ' +
+              (cleanupError.message || 'unknown error') + '.';
+          }
+        }
         toggle.checked = !enable;
-        setStatus(status, error.message || 'Could not update push notification settings.');
+        setStatus(status, message);
       } finally {
         busy = false;
         toggle.disabled = false;
