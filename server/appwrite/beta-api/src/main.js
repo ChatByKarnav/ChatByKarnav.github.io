@@ -321,6 +321,41 @@ async function listGemStoreOwned(tables, uid) {
   const result = await tables.listRows({ databaseId: DATABASE_ID, tableId: 'gemTransactions', queries: [Query.equal('uid', [uid]), Query.equal('kind', ['purchase']), Query.orderDesc('createdAt'), Query.limit(200)] });
   return (result.rows || []).map(row => String(row.note || '').replace(/^Store purchase: /, '')).filter(Boolean);
 }
+const GEM_EQUIP_CATEGORIES = Object.freeze(['themes', 'frames', 'avatar', 'badges']);
+const GEM_COSMETIC_CATEGORIES = Object.freeze(['frames', 'avatar', 'badges']);
+function gemItemPattern(category) { return new RegExp(`^${category}-(0[1-9]|[12][0-9]|30)$`); }
+// Themes keep their original row id so existing equipped themes keep working.
+function gemEquipRowId(uid, category) {
+  if (category === 'themes') return `gt${createHash('sha256').update(uid).digest('hex').slice(0, 30)}`;
+  return `gq${createHash('sha256').update(`${uid}:${category}`).digest('hex').slice(0, 30)}`;
+}
+function gemEquipNote(category, itemId) { return `${category === 'themes' ? 'Equipped theme' : 'Equipped item'}: ${itemId || 'none'}`; }
+function parseEquippedNote(category, note) {
+  const prefix = category === 'themes' ? 'Equipped theme: ' : 'Equipped item: ';
+  const text = String(note || '');
+  if (!text.startsWith(prefix)) return '';
+  const itemId = text.slice(prefix.length).trim();
+  return gemItemPattern(category).test(itemId) ? itemId : '';
+}
+// Returns { [uid]: { frames, avatar, badges } } for accounts that have something equipped.
+async function readEquippedCosmetics(tables, uids) {
+  const rowKey = new Map();
+  for (const uid of uids) for (const category of GEM_COSMETIC_CATEGORIES) rowKey.set(gemEquipRowId(uid, category), { uid, category });
+  const ids = [...rowKey.keys()];
+  const out = {};
+  for (let i = 0; i < ids.length; i += 90) {
+    const page = await tables.listRows({ databaseId: DATABASE_ID, tableId: 'gemTransactions', queries: [Query.equal('$id', ids.slice(i, i + 90)), Query.limit(90)] });
+    for (const row of page.rows || []) {
+      const key = rowKey.get(row.$id);
+      if (!key || row.uid !== key.uid) continue;
+      const itemId = parseEquippedNote(key.category, row.note);
+      if (!itemId) continue;
+      if (!out[key.uid]) out[key.uid] = {};
+      out[key.uid][key.category] = itemId;
+    }
+  }
+  return out;
+}
 async function getGemWallet(tables, uid) {
   const found = await tables.listRows({ databaseId: DATABASE_ID, tableId: 'gemWallets', queries: [Query.equal('uid', [uid]), Query.limit(1)] });
   return found.rows?.[0] || null;
@@ -937,19 +972,34 @@ export default async ({ req, res, log, error }) => {
         equippedTheme = String(equipped.note || '').replace(/^Equipped theme: /, '');
         if (!owned.includes(equippedTheme) || !/^themes-(0[1-9]|[12][0-9]|30)$/.test(equippedTheme)) equippedTheme = '';
       } catch (lookupError) { if (Number(lookupError?.code) !== 404) throw lookupError; }
-      return json(res, 200, { ok: true, balance: isAdminUser(currentUser) ? null : Number(wallet.balance || 0), unlimited: isAdminUser(currentUser), owned, equippedTheme });
+      const mine = (await readEquippedCosmetics(tables, [currentUser.$id]))[currentUser.$id] || {};
+      const equipped = {};
+      for (const category of GEM_COSMETIC_CATEGORIES) equipped[category] = owned.includes(mine[category]) ? mine[category] : '';
+      return json(res, 200, { ok: true, balance: isAdminUser(currentUser) ? null : Number(wallet.balance || 0), unlimited: isAdminUser(currentUser), owned, equippedTheme, equipped });
     }
 
     if (action === 'gems.store.equip') {
       const itemId = cleanText(body.itemId, 40);
-      if (!/^themes-(0[1-9]|[12][0-9]|30)$/.test(itemId)) return json(res, 400, { ok: false, error: 'Choose a valid chat theme.' });
-      const owned = await listGemStoreOwned(tables, currentUser.$id);
-      if (!owned.includes(itemId)) return json(res, 403, { ok: false, error: 'You must own this theme before using it.' });
-      const equippedId = `gt${createHash('sha256').update(currentUser.$id).digest('hex').slice(0, 30)}`;
-      const data = { uid: currentUser.$id, actorUid: currentUser.$id, amount: 0, kind: 'equip', note: `Equipped theme: ${itemId}`, createdAt: new Date().toISOString() };
+      const category = cleanText(body.category, 20) || itemId.split('-')[0];
+      if (!GEM_EQUIP_CATEGORIES.includes(category)) return json(res, 400, { ok: false, error: 'Choose a valid store item to use.' });
+      // An empty item id removes whatever is currently equipped in this category.
+      if (itemId) {
+        if (!gemItemPattern(category).test(itemId)) return json(res, 400, { ok: false, error: 'Choose a valid store item to use.' });
+        const owned = await listGemStoreOwned(tables, currentUser.$id);
+        if (!owned.includes(itemId)) return json(res, 403, { ok: false, error: 'You must own this item before using it.' });
+      }
+      const equippedId = gemEquipRowId(currentUser.$id, category);
+      const data = { uid: currentUser.$id, actorUid: currentUser.$id, amount: 0, kind: 'equip', note: gemEquipNote(category, itemId), createdAt: new Date().toISOString() };
       try { await tables.getRow({ databaseId: DATABASE_ID, tableId: 'gemTransactions', rowId: equippedId }); await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'gemTransactions', rowId: equippedId, data }); }
       catch (lookupError) { if (Number(lookupError?.code) !== 404) throw lookupError; await tables.createRow({ databaseId: DATABASE_ID, tableId: 'gemTransactions', rowId: equippedId, data }); }
-      return json(res, 200, { ok: true, equippedTheme: itemId });
+      return json(res, 200, { ok: true, category, equippedItem: itemId, ...(category === 'themes' ? { equippedTheme: itemId } : {}) });
+    }
+
+    if (action === 'gems.cosmetics') {
+      const requested = Array.isArray(body.uids) ? body.uids : [];
+      const uids = [...new Set(requested.filter((uid) => typeof uid === 'string' && /^[A-Za-z0-9._-]{1,36}$/.test(uid)))].slice(0, 60);
+      if (!uids.length) return json(res, 200, { ok: true, cosmetics: {} });
+      return json(res, 200, { ok: true, cosmetics: await readEquippedCosmetics(tables, uids) });
     }
 
     if (action === 'gems.store.buy') {
@@ -1404,3 +1454,6 @@ export default async ({ req, res, log, error }) => {
     return json(res, code >= 400 && code < 600 ? code : 500, { ok: false, error: code === 404 ? 'Application not found.' : 'The beta request could not be completed.' });
   }
 };
+
+// Exposed only so the equip/cosmetics logic can be unit tested.
+export const __gemsCosmeticsForTests = { gemEquipRowId, gemEquipNote, parseEquippedNote, readEquippedCosmetics, GEM_EQUIP_CATEGORIES };
