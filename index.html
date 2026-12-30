@@ -1292,6 +1292,7 @@
       const avatarEl = document.createElement('span');
       avatarEl.className = 'avatar';
       setAvatarContent(avatarEl, thread.avatar);
+      avatarEl.dataset.cbkUid = (thread.type === 'private' && thread.peer && thread.peer.uid) || '';
 
       const copyEl = document.createElement('span');
       copyEl.className = 'thread-copy';
@@ -1316,7 +1317,15 @@
       return item;
     }
 
+    // Lets the Gems cosmetics module show the other person's frame, accessory and badge in the chat header.
+    function setHeaderCosmeticsUid(uid) {
+      const headerAvatar = $('chat-avatar'), headerTitle = $('title');
+      if (uid) { headerAvatar.dataset.cbkUid = uid; headerTitle.dataset.cbkNameUid = uid; }
+      else { delete headerAvatar.dataset.cbkUid; delete headerTitle.dataset.cbkNameUid; }
+    }
+
     function openConversationByObj(thread) {
+      setHeaderCosmeticsUid(thread.type === 'private' && thread.peer ? thread.peer.uid : '');
       messageFetchVersion++;
       lastDocs = [];
       hasMoreMessages = true;
@@ -1621,6 +1630,7 @@
         const avatar = document.createElement('div');
         avatar.className = 'msg-avatar';
         avatar.textContent = message.senderName ? initials(message.senderName) : '🙂';
+        avatar.dataset.cbkUid = message.sender || '';
 
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap';
@@ -1628,7 +1638,7 @@
         const meta = document.createElement('div');
         meta.className = 'msg-meta';
         const timeStr = createdDate ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(createdDate) : '';
-        const readBy=Array.isArray(message.readBy)?message.readBy.filter(uid=>uid!==message.sender):[]; const delivered=Array.isArray(message.deliveredTo)?message.deliveredTo.filter(uid=>uid!==message.sender):[]; const receipt=isMine?(readBy.length?' • Seen':delivered.length?' • Delivered':''):''; meta.textContent=`${message.senderName||'Member'} • ${timeStr}${receipt}`;
+        const readBy=Array.isArray(message.readBy)?message.readBy.filter(uid=>uid!==message.sender):[]; const delivered=Array.isArray(message.deliveredTo)?message.deliveredTo.filter(uid=>uid!==message.sender):[]; const receipt=isMine?(readBy.length?' • Seen':delivered.length?' • Delivered':''):''; meta.textContent=`${message.senderName||'Member'} • ${timeStr}${receipt}`; meta.dataset.cbkNameUid = message.sender || ''; meta.dataset.cbkBadgePos = 'before';
 
         const actions = document.createElement('span');
         actions.className = 'msg-actions';
@@ -1962,10 +1972,12 @@
           const av = document.createElement('span');
           av.className = 'avatar';
           setAvatarContent(av, person.avatar);
+          av.dataset.cbkUid = person.uid || '';
 
           const info = document.createElement('div');
           const strong = document.createElement('strong');
           strong.textContent = person.name;
+          strong.dataset.cbkNameUid = person.uid || '';
           info.appendChild(strong);
 
           head.appendChild(av);
@@ -2865,21 +2877,19 @@
     });
 
     let activeStickerCategory = 'All';
-    let activeStickerPack = '';
-    const STICKER_PACK_CATEGORIES = {'stickers-01':['Faces'],'stickers-02':['Creatures'],'stickers-03':['Space'],'stickers-04':['Food'],'stickers-05':['Creatures'],'stickers-06':['Play'],'stickers-07':['Play'],'stickers-08':['Celebration'],'stickers-09':['Nature'],'stickers-10':['Nature'],'stickers-11':['Reactions'],'stickers-12':['Reactions'],'stickers-13':['Faces'],'stickers-14':['CBK'],'stickers-15':['Creatures'],'stickers-16':['Nature'],'stickers-17':['Play'],'stickers-18':['Play'],'stickers-19':['Play'],'stickers-20':['Space'],'stickers-21':['CBK'],'stickers-22':['Creatures'],'stickers-23':['Nature'],'stickers-24':['Nature'],'stickers-25':['Celebration'],'stickers-26':['Reactions'],'stickers-27':['Faces'],'stickers-28':['CBK'],'stickers-29':['CBK'],'stickers-30':['CBK']};
     function renderStickerPicker() {
       const pop = $('sticker-pop'); if (!pop || !Array.isArray(window.CBK_STICKERS)) return;
+      const allStickers = [...window.CBK_STICKERS, ...(window.CBKCosmetics ? window.CBKCosmetics.ownedPackStickers() : [])];
+      if (activeStickerCategory !== 'All' && !allStickers.some(x => x.category === activeStickerCategory)) activeStickerCategory = 'All';
       pop.innerHTML = '';
       const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search CBK stickers…'; search.className = 'emoji-search'; search.setAttribute('aria-label', 'Search CBK stickers');
       const tabs = document.createElement('div'); tabs.className = 'sticker-tabs';
       const grid = document.createElement('div'); grid.className = 'sticker-grid';
-      const categories = ['All', ...new Set(window.CBK_STICKERS.map(x => x.category))];
-      const ownedPacks = window.CBKGemCosmetics?.getOwnedStickerPacks?.() || [];
+      const categories = ['All', ...new Set(allStickers.map(x => x.category))];
       const render = () => {
         grid.innerHTML = '';
         const q = search.value.trim().toLowerCase();
-        const packCategories = activeStickerPack ? (STICKER_PACK_CATEGORIES[activeStickerPack] || []) : null;
-        window.CBK_STICKERS.filter(x => (!packCategories || packCategories.includes(x.category)) && (!activeStickerPack && (activeStickerCategory === 'All' || x.category === activeStickerCategory)) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
+        allStickers.filter(x => (activeStickerCategory === 'All' || x.category === activeStickerCategory) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
           const b = document.createElement('button'); b.type = 'button'; b.title = sticker.name; b.setAttribute('aria-label', 'Send sticker: ' + sticker.name);
           const img = document.createElement('img'); img.src = sticker.src; img.alt = '';
           const label = document.createElement('span'); label.textContent = sticker.name;
@@ -2893,7 +2903,7 @@
       };
       categories.forEach(name => {
         const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = name === activeStickerCategory ? 'active' : '';
-        tab.addEventListener('click', () => { activeStickerPack = ''; activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tab.addEventListener('click', () => { activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
         tabs.appendChild(tab);
       });
       search.addEventListener('input', render);
@@ -3657,8 +3667,9 @@
 })();
 </script>
   <script src="/push-client.js" defer></script>
-  <script src="./avatar-creator.js" defer></script>
-  <script src="./gem-store-catalog.js" defer></script>\n  <script src="./gems-ui.js" defer></script>
+  <script src="./gem-store-catalog.js" defer></script>
+  <script src="./gems-cosmetics.js" defer></script>
+  <script src="./gems-ui.js" defer></script>
   <script src="/ai/cbk-ai-widget.js" defer></script>
 </body>
 </html>
