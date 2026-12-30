@@ -12,22 +12,23 @@
   <meta name="theme-color" content="#0a84ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="description" content="ChatByKarnav is a community messaging app for friends and classmates. Sign in to send private messages, join group conversations, and stay connected.">
+  <meta name="description" content="ChatByKarnav is an online chat and messaging app for friends and classmates. Chat, connect and explore with private messages and group conversations.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://chatbykarnav.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ChatByKarnav">
-  <meta property="og:title" content="ChatByKarnav – Private Community Messaging">
-  <meta property="og:description" content="A community messaging app for friends and classmates, with private messages and group conversations.">
+  <meta property="og:title" content="ChatByKarnav | Chat, Connect & Explore">
+  <meta property="og:description" content="An online chat and messaging app for friends and classmates. Chat, connect and explore through private messages and group conversations.">
   <meta property="og:url" content="https://chatbykarnav.github.io/">
-  <title>ChatByKarnav – Private Community Messaging</title>
+  <title>ChatByKarnav | Chat, Connect &amp; Explore</title>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "ChatByKarnav",
+    "alternateName": "CBK",
     "url": "https://chatbykarnav.github.io/",
-    "description": "A community messaging app for friends and classmates."
+    "description": "An online chat and messaging app for friends and classmates, with private messages and group conversations."
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
@@ -533,8 +534,8 @@
   <!-- Pre-login Welcome Screen -->
   <div class="welcome-screen" id="welcome-screen">
     <div class="welcome-icon"><img src="/assets/cbk-logo-mark.svg" alt="CBK logo"></div>
-    <h1>Welcome to ChatByKarnav</h1>
-    <p>Fast, simple, and private community messaging with your friends and classmates.</p>
+    <h1>ChatByKarnav — Chat. Connect. Explore.</h1>
+    <p>An online chat and messaging app for friends and classmates. Chat, connect and explore through private messages and group conversations.</p>
     <div class="about-us">
       <strong>About Us:</strong> ChatByKarnav is a community messaging project created by Karnav Gandhi for friends and classmates.
     </div>
@@ -2157,7 +2158,7 @@
             if (payload.sender !== user.$id) markMessagesDeliveredAndRead([payload]).catch(() => {});
             if (document.hidden && !mutedThreads.includes(active) && payload.sender !== user.$id) {
               unreadBgCount++;
-              document.title = `(${unreadBgCount}) ChatByKarnav – Private Community Messaging`;
+              document.title = `(${unreadBgCount}) ChatByKarnav | Chat, Connect & Explore`;
               playChime();
             }
             fetchMessages();
