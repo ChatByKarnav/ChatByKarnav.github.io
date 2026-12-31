@@ -1,0 +1,47 @@
+name: Unpack BYKarnav Play archive
+
+on:
+  push:
+    branches:
+      - feat/bykarnav-play-appwrite-auth
+    paths:
+      - BYKarnav-Play-Appwrite-auth.zip
+      - .github/workflows/unpack-bykarnav-play.yml
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/bykarnav-play-appwrite-auth
+      - name: Extract Play into /play
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f BYKarnav-Play-Appwrite-auth.zip
+          rm -rf /tmp/bykarnav-play
+          mkdir -p /tmp/bykarnav-play
+          unzip -q BYKarnav-Play-Appwrite-auth.zip -d /tmp/bykarnav-play
+          test -f /tmp/bykarnav-play/BYKarnav-Play/index.html
+          mkdir -p play
+          cp -a /tmp/bykarnav-play/BYKarnav-Play/. play/
+          test -f play/index.html
+          test -f play/js/app.js
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play/
+          if git diff --cached --quiet; then
+            echo "No extracted file changes."
+            exit 0
+          fi
+          git commit -m "Add BYKarnav Play under /play"
+          git push origin HEAD:feat/bykarnav-play-appwrite-auth
