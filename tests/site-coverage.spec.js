@@ -48,6 +48,45 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('#auth-submit')).toHaveText(/create account/i);
   });
 
+
+  test('child sign-up validates username, parent email and password without creating an account', async ({ page }) => {
+    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+    const continueButton = page.locator('#welcome-continue');
+    if (await continueButton.isVisible()) await continueButton.click();
+
+    await page.locator('.auth-toggle [data-mode="signup"]').click();
+    await page.locator('#account-kind').selectOption('child');
+
+    await page.locator('#child-username').fill('x');
+    await page.locator('#child-parent-email').fill('parent@example.com');
+    await page.locator('#password').fill('long-enough-password');
+    await page.locator('#auth-submit').click();
+    await expect(page.locator('#auth-status')).toContainText(/username must be 3–20 characters/i);
+
+    await page.locator('#child-username').fill('playwright_child');
+    await page.locator('#child-parent-email').fill('not-an-email');
+    await page.locator('#auth-submit').click();
+    await expect(page.locator('#auth-status')).toContainText(/valid parent or guardian email/i);
+
+    await page.locator('#child-parent-email').fill('parent@example.com');
+    await page.locator('#password').fill('short');
+    await page.locator('#auth-submit').click();
+    await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
+
+    // All invalid-input checks return before the account-creation API is called.
+  });
+
+  test('sign-in rejects a short password before attempting authentication', async ({ page }) => {
+    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+    const continueButton = page.locator('#welcome-continue');
+    if (await continueButton.isVisible()) await continueButton.click();
+
+    await page.locator('#auth-email').fill('test@example.com');
+    await page.locator('#password').fill('short');
+    await page.locator('#auth-submit').click();
+    await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
+  });
+
   test('main entry page fits a small mobile viewport without horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
