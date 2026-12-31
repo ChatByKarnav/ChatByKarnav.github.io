@@ -4,13 +4,24 @@ const MAIN_URL = process.env.CBK_BASE_URL || 'https://chatbykarnav.github.io/';
 const CHILD_USERNAME = process.env.CBK_TEST_CHILD_USERNAME;
 const CHILD_PASSWORD = process.env.CBK_TEST_CHILD_PASSWORD;
 
-async function openSignIn(page) {
-  await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+async function revealSignIn(page) {
   // CBK intentionally shows its welcome/terms screen before the login screen.
   const continueButton = page.locator('#welcome-continue');
-  if (await continueButton.isVisible()) await continueButton.click();
+  if (await continueButton.isVisible()) {
+    await continueButton.click();
+    await expect(continueButton).toBeHidden();
+  }
+
   await expect(page.locator('#login')).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('#auth-form')).toBeVisible();
+  // Assert the controls users interact with; this also waits for the form to finish
+  // becoming available instead of relying only on its wrapper's visibility.
+  await expect(page.locator('#auth-email')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#password')).toBeVisible({ timeout: 10_000 });
+}
+
+async function openSignIn(page) {
+  await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+  await revealSignIn(page);
 }
 
 test.describe('ChatByKarnav public smoke tests', () => {
@@ -19,11 +30,7 @@ test.describe('ChatByKarnav public smoke tests', () => {
     expect(response, 'Expected a navigation response').not.toBeNull();
     expect(response.status()).toBeLessThan(400);
 
-    const continueButton = page.locator('#welcome-continue');
-    if (await continueButton.isVisible()) await continueButton.click();
-
-    await expect(page.locator('#login')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#auth-form')).toBeVisible();
+    await revealSignIn(page);
     await expect(page.getByText('ChatByKarnav', { exact: true }).first()).toBeVisible();
   });
 
