@@ -200,6 +200,11 @@
 
     .icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 1px solid var(--glass-border); border-radius: 14px; background: var(--glass-subtle); color: var(--text); font-size: 18px; box-shadow: var(--glass-highlight); }
     .icon-btn:hover { background: var(--glass-strong); transform: translateY(-1px); }
+    /* Neon-green treatment for interface icons; the CBK brand logo is intentionally excluded. */
+    .icon-btn, .status-ring { color: #39ff14; text-shadow: 0 0 5px rgba(57,255,20,.85), 0 0 12px rgba(57,255,20,.5); }
+    .icon-btn svg, .status-ring svg, .nav svg, .main-actions svg { filter: brightness(0) saturate(100%) invert(82%) sepia(97%) saturate(1600%) hue-rotate(55deg) brightness(105%) contrast(110%); }
+    .nav.active { color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,.45); }
+    .icon-btn:focus-visible, .nav:focus-visible { outline-color: rgba(57,255,20,.75); }
     .icon-btn.recording { background: #ff453a; color: white; border-color: #ff453a; animation: pulse 1s infinite; }
     @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
@@ -761,6 +766,7 @@
             <button type="button" id="change-password-btn" class="btn secondary">Change password</button>
             <button type="button" id="delete-account-btn" class="btn danger-btn">Delete profile</button>
           </div>
+          <div id="change-password-status" class="auth-status" role="status" aria-live="polite"></div>
         </div>
       </section>
     </main>
@@ -2648,13 +2654,27 @@
     });
 
     $('change-password-btn').addEventListener('click', async () => {
-      const newPass = prompt('Enter new password (min 8 characters):');
-      const oldPass = newPass ? prompt('Enter your current password to confirm:') : null;
-      if (!newPass || !oldPass) return;
+      const button = $('change-password-btn');
+      const statusId = 'change-password-status';
+      if (!user) return setStatus(statusId, 'Please sign in again to request a password reset.', true);
+      const email = String(user.email || '').trim();
+      if (!email || email.toLowerCase().endsWith('.invalid')) {
+        setStatus(statusId, 'Child accounts use parent/guardian-assisted recovery. Sign out, enter the child username on the sign-in screen, and choose “Forgot password?” to request a recovery code from the registered parent or guardian.', true);
+        return;
+      }
+      button.disabled = true;
+      setStatus(statusId, 'Sending a secure password reset link to your account email…');
       try {
-        await awAccount.updatePassword({ password: newPass, oldPassword: oldPass });
-        showToast('Password updated!');
-      } catch (err) { showToast('Could not update password.', true); }
+        await awAccount.createRecovery({
+          email,
+          url: window.location.origin + '/reset-password/'
+        });
+        setStatus(statusId, 'Password reset link sent. Check your account email and follow the link to choose a new password.');
+      } catch (error) {
+        setStatus(statusId, 'Could not send the reset link. Check that your account email is accessible, then try again.', true);
+      } finally {
+        button.disabled = false;
+      }
     });
 
     $('delete-account-btn').addEventListener('click', async () => {
