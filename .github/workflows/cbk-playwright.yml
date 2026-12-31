@@ -4,10 +4,12 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'admin/**'
       - 'beta/**'
       - 'tests/**'
       - 'playwright.config.js'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/cbk-playwright.yml'
   workflow_dispatch:
 
@@ -17,7 +19,7 @@ permissions:
 jobs:
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,9 +27,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run public smoke tests
-        run: npx playwright test
+      - name: Run fast desktop smoke tests
+        if: github.event_name == 'pull_request'
+        run: npx playwright test --project=chromium-desktop --retries=0
+      - name: Run full desktop and mobile suite
+        if: github.event_name == 'workflow_dispatch'
+        run: npx playwright test --retries=0
