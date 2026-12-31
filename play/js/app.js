@@ -1,0 +1,156 @@
+import { GAMES } from './games-catalog.js';
+import { mountGame } from './engine/game-engines.js';
+import { getProgress, toggleFavorite, setProgressUser } from './appwrite/game-data-adapter.js';
+import { getCurrentUser, signIn, signOut } from './appwrite/auth-adapter.js';
+
+const CATEGORIES = ['All', 'Favorites', 'Arcade and action', 'Puzzle and logic', 'Board and strategy', 'Word and educational', 'Creative and building', 'Multiplayer party'];
+let activeCat = 'All';
+let searchTerm = '';
+let unmountCurrent = null;
+const THEME_KEY = 'bykarnav_play_theme_v1';
+
+const catEl = document.getElementById('categories');
+const gridEl = document.getElementById('gamesGrid');
+const statsEl = document.getElementById('statsPill');
+const modal = document.getElementById('gameModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+const accountBtn = document.getElementById('accountBtn');
+const authDialog = document.getElementById('authDialog');
+const authForm = document.getElementById('authForm');
+const authStatus = document.getElementById('authStatus');
+let currentUser = null;
+
+function renderAccount() {
+  accountBtn.textContent = currentUser ? `👤 ${currentUser.displayName || currentUser.username} · Sign out` : 'Sign in';
+  accountBtn.title = currentUser ? `Signed in as ${currentUser.email || currentUser.username}` : 'Sign in with your existing ChatByKarnav account';
+}
+
+function showAuth(message = '') {
+  authStatus.textContent = message;
+  authStatus.classList.remove('error');
+  authDialog.hidden = false;
+  document.getElementById('authIdentifier').focus();
+}
+
+accountBtn.onclick = async () => {
+  if (!currentUser) { showAuth(); return; }
+  if (!confirm('Sign out of BYKarnav Play? This also signs out this shared Appwrite session in this browser.')) return;
+  try {
+    await signOut(); currentUser = null; setProgressUser('');
+    renderAccount(); renderStats(); renderGrid();
+  } catch (error) { alert(error.message || 'Could not sign out.'); }
+};
+document.getElementById('closeAuth').onclick = () => { authDialog.hidden = true; };
+authDialog.addEventListener('click', (event) => { if (event.target === authDialog) authDialog.hidden = true; });
+authForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const submit = authForm.querySelector('button[type="submit"]');
+  submit.disabled = true; authStatus.classList.remove('error'); authStatus.textContent = 'Signing in securely…';
+  try {
+    currentUser = await signIn(document.getElementById('authIdentifier').value, document.getElementById('authPassword').value);
+    setProgressUser(currentUser.uid);
+    authDialog.hidden = true; authForm.reset(); authStatus.textContent = '';
+    renderAccount(); renderStats(); renderGrid();
+  } catch (error) {
+    authStatus.textContent = error?.code === 401 ? 'Incorrect username/email or password.' : (error.message || 'Sign-in failed. Please try again.');
+    authStatus.classList.add('error');
+  } finally { submit.disabled = false; }
+});
+
+function renderStats() {
+  const p = getProgress();
+  statsEl.textContent = `Lvl ${p.level} • ${p.xp} XP • ${GAMES.length} Games`;
+}
+
+function renderCategories() {
+  catEl.innerHTML = '';
+  CATEGORIES.forEach((c) => {
+    const b = document.createElement('button');
+    b.className = 'cat-btn' + (c === activeCat ? ' active' : '');
+    b.textContent = c;
+    b.onclick = () => { activeCat = c; renderCategories(); renderGrid(); };
+    catEl.appendChild(b);
+  });
+}
+
+function renderGrid() {
+  const p = getProgress();
+  const q = searchTerm.toLowerCase();
+  const list = GAMES.filter((g) => {
+    const matchCat = activeCat === 'All' || (activeCat === 'Favorites' ? p.favorites.includes(g.id) : g.category === activeCat);
+    const matchSearch = !q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
+  gridEl.innerHTML = '';
+  list.forEach((g) => {
+    const fav = p.favorites.includes(g.id);
+    const best = p.highScores[g.id] || 0;
+    const card = document.createElement('div');
+    card.className = 'card';
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const icon = document.createElement('span'); icon.className = 'card-icon'; icon.textContent = g.icon;
+    const category = document.createElement('span'); category.className = 'card-cat'; category.textContent = g.category;
+    top.append(icon, category);
+    const title = document.createElement('div'); title.className = 'card-title'; title.textContent = g.title;
+    const desc = document.createElement('div'); desc.className = 'card-desc'; desc.textContent = g.desc;
+    const meta = document.createElement('div'); meta.className = 'card-meta';
+    const bestLabel = document.createElement('span'); bestLabel.textContent = `Best: ${best}`;
+    const idLabel = document.createElement('span'); idLabel.textContent = g.id;
+    meta.append(bestLabel, idLabel);
+    const actions = document.createElement('div'); actions.className = 'card-actions';
+    const play = document.createElement('button'); play.className = 'primary play-btn'; play.type = 'button'; play.textContent = 'Play';
+    const favorite = document.createElement('button'); favorite.className = 'fav-btn'; favorite.type = 'button'; favorite.title = fav ? 'Remove from favorites' : 'Add to favorites'; favorite.setAttribute('aria-label', favorite.title); favorite.textContent = fav ? '★' : '☆';
+    actions.append(play, favorite);
+    card.append(top, title, desc, meta, actions);
+    play.onclick = () => openGame(g);
+    favorite.onclick = () => { toggleFavorite(g.id); renderGrid(); };
+    gridEl.appendChild(card);
+  });
+}
+
+function openGame(g) {
+  if (unmountCurrent) unmountCurrent();
+  modalTitle.textContent = `${g.icon} ${g.title}`;
+  modal.classList.add('open');
+  unmountCurrent = mountGame(modalBody, g, () => { renderStats(); renderGrid(); });
+}
+
+function closeGame() {
+  if (unmountCurrent) { unmountCurrent(); unmountCurrent = null; }
+  modal.classList.remove('open');
+}
+
+document.getElementById('closeModal').onclick = closeGame;
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && modal.classList.contains('open')) closeGame(); });
+modal.addEventListener('click', (event) => { if (event.target === modal) closeGame(); });
+
+document.getElementById('searchInput').oninput = (e) => {
+  searchTerm = e.target.value;
+  renderGrid();
+};
+
+const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })();
+document.documentElement.setAttribute('data-theme', savedTheme === 'light' ? 'light' : 'dark');
+document.getElementById('themeBtn').onclick = () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+};
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+try {
+  currentUser = await getCurrentUser();
+  setProgressUser(currentUser?.uid || '');
+} catch (error) {
+  console.warn('Appwrite session could not be checked:', error);
+  authStatus.textContent = 'Could not connect to Appwrite. You can still browse games and retry sign-in.';
+}
+renderAccount();
+renderStats();
+renderCategories();
+renderGrid();

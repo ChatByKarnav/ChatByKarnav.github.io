@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "BYKarnav Play",
+  "short_name": "BK Play",
+  "description": "Play arcade, puzzle, board, word and creative games with BYKarnav Play.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0914",
+  "theme_color": "#7c3aed",
+  "icons": [
+    { "src": "assets/play-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
