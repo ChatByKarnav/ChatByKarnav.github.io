@@ -186,7 +186,7 @@ function isAdminUser(user) {
   return !!user && (isProtectedOwner(user.$id) || (Array.isArray(user.labels) && user.labels.includes('cbkadmin')));
 }
 function makeAdminSession(uid) {
-  const payload = Buffer.from(JSON.stringify({ uid, exp: Date.now() + 8 * 60 * 60 * 1000, nonce: randomBytes(16).toString('hex') })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ uid, exp: Date.now() + 30 * 24 * 60 * 60 * 1000, nonce: randomBytes(16).toString('hex') })).toString('base64url');
   return `${payload}.${adminDigest(payload)}`;
 }
 function verifyAdminSession(token, uid) {
@@ -495,7 +495,7 @@ export default async ({ req, res, log, error }) => {
         return json(res, 401, { ok: false, error: 'Incorrect code.' });
       }
       await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'adminAuth', rowId: challenge.$id, data: { otpHash: '', expiresAt: new Date(0).toISOString(), attempts: 5 } });
-      return json(res, 200, { ok: true, adminSession: makeAdminSession(currentUser.$id), expiresIn: 28800 });
+      return json(res, 200, { ok: true, adminSession: makeAdminSession(currentUser.$id), expiresIn: 2592000 });
     }
 
     if (isAdminAction) {
