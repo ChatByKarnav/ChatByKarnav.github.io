@@ -17,13 +17,13 @@ Serve this folder over HTTP (for example, `python -m http.server 8000`) and open
 
 - The 100 catalog entries use a smaller set of shared game engines; the catalog count does not mean 100 independently authored engines.
 - Multiplayer entries are local pass-and-play, not online room synchronization.
-- Identity and progress are local to this browser. CBK shared sign-in and cloud synchronization are not implemented.
+- Sign-in uses the existing CBK Appwrite Auth account; game progress is stored locally in this browser and is not synchronized across devices.
 - The in-app game creator, online leaderboards, and cross-device sync are not implemented in this release.
 - Offline use is limited to the precached app shell and resources successfully cached while online; it is not a promise that every game feature works offline.
 
 ## Appwrite safety
 
-The configuration is explicitly locked to `mode: 'local'`. Do not change this or connect production resources without the project owner's explicit approval. No Appwrite API calls or deployments are part of this project change.
+The frontend uses the existing CBK Appwrite endpoint and project for Auth only. It does not create or modify Appwrite database resources, permissions, or console settings.
 
 
 ## Existing ChatByKarnav account sign-in
