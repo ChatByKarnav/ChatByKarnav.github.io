@@ -388,7 +388,7 @@
     #view-profile .form-grid { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     #view-profile .field { margin-bottom: 6px; font-size: 13px; }
     #view-profile .form-card input, #view-profile .form-card textarea { padding: 8px 10px; border-radius: 10px; }
-    #view-profile #cbk-gems-root { margin: 8px 0 !important; }
+    #view-shop #cbk-gems-root { margin: 8px 0 !important; }
     #view-profile #profile-form .btn { padding: 9px 13px; }
     @media (max-width: 600px) {
       #view-profile { padding: 12px; }
@@ -620,6 +620,7 @@
         <button class="nav active" type="button" data-view="chat">Chats</button>
         <button class="nav" type="button" data-view="people">People</button>
         <button class="nav" type="button" data-view="profile">Profile</button>
+        <button class="nav" type="button" data-view="shop">Shop</button>
       </div>
       <div class="status-bar" id="status-bar"></div>
       <div class="section-label">Conversations</div>
@@ -729,8 +730,7 @@
 
       <section class="page" id="view-profile">
         <h2>Your profile</h2>
-        <div id="cbk-gems-root" class="form-card" style="margin:16px 0;"></div>
-        <p class="muted">Choose what other members can see.</p>
+        <p class="muted">Manage the details and settings shown on your account.</p>
         <form id="profile-form" class="form-card" style="margin-top: 18px;">
           <div class="form-grid">
             <label class="field">Display name <input id="display-name" maxlength="40" required></label>
@@ -768,6 +768,12 @@
           </div>
           <div id="change-password-status" class="auth-status" role="status" aria-live="polite"></div>
         </div>
+      </section>
+
+      <section class="page" id="view-shop">
+        <h2>CBK Shop</h2>
+        <p class="muted">Explore rewards, earn gems and customise your CBK experience.</p>
+        <div id="cbk-gems-root" class="form-card" style="margin:16px 0;"></div>
       </section>
     </main>
   </div>
@@ -2956,9 +2962,11 @@
       $('view-chat').classList.toggle('hidden', target !== 'chat');
       $('view-people').classList.toggle('hidden', target !== 'people');
       $('view-profile').classList.toggle('hidden', target !== 'profile');
+      $('view-shop').classList.toggle('hidden', target !== 'shop');
       $('view-chat').classList.toggle('active', target === 'chat');
       $('view-people').classList.toggle('active', target === 'people');
       $('view-profile').classList.toggle('active', target === 'profile');
+      $('view-shop').classList.toggle('active', target === 'shop');
       if (target === 'home') $('sidebar').classList.add('open');
       if (target === 'people') searchPeople('');
     }
