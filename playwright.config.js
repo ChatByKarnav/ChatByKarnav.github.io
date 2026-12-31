@@ -14,6 +14,7 @@ module.exports = defineConfig({
     video: 'retain-on-failure'
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } }
+    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium-mobile', use: { ...devices['Pixel 7'] } }
   ]
 });
