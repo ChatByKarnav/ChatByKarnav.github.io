@@ -1,0 +1,65 @@
+const { test, expect } = require('@playwright/test');
+
+const MAIN_URL = process.env.CBK_BASE_URL || 'https://chatbykarnav.github.io/';
+
+test.describe('ChatByKarnav website coverage', () => {
+  test('public entry points load successfully', async ({ page }) => {
+    const routes = [
+      { path: '/', label: 'Main website' },
+      { path: '/beta/', label: 'Beta website' },
+      { path: '/admin/', label: 'Admin portal' },
+      { path: '/avatar-studio/', label: 'Avatar Studio' }
+    ];
+
+    for (const route of routes) {
+      const errors = [];
+      const routePage = route.path === '/' ? page : await page.context().newPage();
+      routePage.on('pageerror', error => errors.push(error.message));
+
+      const url = new URL(route.path, MAIN_URL).toString();
+      const response = await routePage.goto(url, { waitUntil: 'domcontentloaded' });
+
+      expect(response, `${route.label} should return a response`).not.toBeNull();
+      expect(response.status(), `${route.label} should not return an HTTP error`).toBeLessThan(400);
+      await expect(routePage.locator('body')).toBeVisible();
+      await expect(routePage.locator('body')).not.toBeEmpty();
+      expect(errors, `${route.label} should not throw uncaught page errors`).toEqual([]);
+
+      if (routePage !== page) await routePage.close();
+    }
+  });
+
+  test('child account sign-up fields appear without submitting or creating an account', async ({ page }) => {
+    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+    const continueButton = page.locator('#welcome-continue');
+    if (await continueButton.isVisible()) await continueButton.click();
+
+    await expect(page.locator('#auth-form')).toBeVisible();
+    await page.locator('.auth-toggle [data-mode="signup"]').click();
+
+    await expect(page.locator('#account-kind-field')).toBeVisible();
+    await page.locator('#account-kind').selectOption('child');
+    await expect(page.locator('#child-username-field')).toBeVisible();
+    await expect(page.locator('#child-parent-email-field')).toBeVisible();
+    await expect(page.locator('#child-username')).toBeVisible();
+    await expect(page.locator('#child-parent-email')).toBeVisible();
+
+    // Deliberately stop before submitting: this test must not create production accounts.
+    await expect(page.locator('#auth-submit')).toHaveText(/create account/i);
+  });
+
+  test('main entry page fits a small mobile viewport without horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth
+    }));
+
+    expect(
+      dimensions.page,
+      `Page width (${dimensions.page}px) should not exceed viewport (${dimensions.viewport}px)`
+    ).toBeLessThanOrEqual(dimensions.viewport + 1);
+  });
+});
