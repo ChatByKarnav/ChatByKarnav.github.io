@@ -7,13 +7,30 @@
   </script>
   <link rel="manifest" href="/beta/manifest.json">
   <meta name="google-site-verification" content="f6Mth7HadHTq4pLwBLfUezmEBweDzSpRFQXruJh_ItU" />
-  <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a84ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="description" content="Friendly community messaging with custom memoji and email sign in.">
-  <title>Messages | ChatByKarnav</title>
+  <meta name="description" content="ChatByKarnav is an online chat and messaging app for friends and classmates. Chat, connect and explore with private messages and group conversations.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://chatbykarnav.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ChatByKarnav">
+  <meta property="og:title" content="ChatByKarnav | Chat, Connect & Explore">
+  <meta property="og:description" content="An online chat and messaging app for friends and classmates. Chat, connect and explore through private messages and group conversations.">
+  <meta property="og:url" content="https://chatbykarnav.github.io/">
+  <title>ChatByKarnav | Chat, Connect &amp; Explore</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ChatByKarnav",
+    "alternateName": "CBK",
+    "url": "https://chatbykarnav.github.io/",
+    "description": "An online chat and messaging app for friends and classmates, with private messages and group conversations."
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
   <link rel="alternate icon" type="image/png" sizes="256x256" href="/lgo.png?v=2">
   <link rel="shortcut icon" href="/lgo.png?v=2">
@@ -183,6 +200,11 @@
 
     .icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 1px solid var(--glass-border); border-radius: 14px; background: var(--glass-subtle); color: var(--text); font-size: 18px; box-shadow: var(--glass-highlight); }
     .icon-btn:hover { background: var(--glass-strong); transform: translateY(-1px); }
+    /* Neon-green treatment for interface icons; the CBK brand logo is intentionally excluded. */
+    .icon-btn, .status-ring { color: #39ff14; text-shadow: 0 0 5px rgba(57,255,20,.85), 0 0 12px rgba(57,255,20,.5); }
+    .icon-btn svg, .status-ring svg, .nav svg, .main-actions svg { filter: brightness(0) saturate(100%) invert(82%) sepia(97%) saturate(1600%) hue-rotate(55deg) brightness(105%) contrast(110%); }
+    .nav.active { color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,.45); }
+    .icon-btn:focus-visible, .nav:focus-visible { outline-color: rgba(57,255,20,.75); }
     .icon-btn.recording { background: #ff453a; color: white; border-color: #ff453a; animation: pulse 1s infinite; }
     @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
@@ -212,6 +234,7 @@
 
     .side-footer { margin-top: auto; border-top: 1px solid var(--line); background: var(--glass-subtle); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; }
     .self-avatar { width: 36px; height: 36px; font-size: 18px; }
+    .avatar-image { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
 
     .main { display: flex; flex-direction: column; }
     .top { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--glass-subtle); padding: 14px 18px; min-height: 80px; }
@@ -327,9 +350,23 @@
     .send-btn { width: 46px; height: 46px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 16px; background: var(--blue-glass); color: white; font-size: 20px; box-shadow: 0 6px 16px rgba(10, 132, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4); flex-shrink: 0; }
     .send-btn:disabled { opacity: .5; cursor: not-allowed; }
 
-    .emoji-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(360px, calc(100vw - 50px)); padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; }
-    .emoji-pop button { border: 0; background: transparent; border-radius: 10px; width: 42px; height: 42px; font-size: 24px; }
+    .emoji-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(390px, calc(100vw - 32px)); padding: 9px; margin-bottom: 8px; max-height: 310px; overflow: hidden; }
+    .emoji-search { width: 100%; box-sizing: border-box; border: 1px solid var(--glass-border); border-radius: 10px; padding: 9px 11px; background: var(--glass-subtle); color: var(--text); margin-bottom: 7px; }
+    .emoji-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px; }
+    .emoji-pop .emoji-tab { flex: 0 0 auto; width: auto; height: auto; padding: 6px 9px; font-size: 11px; border: 1px solid var(--glass-border); color: var(--text); }
+    .emoji-pop .emoji-tab.active { background: var(--blue-glass); color: white; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-height: 215px; overflow-y: auto; }
+    .emoji-pop .emoji-grid button { width: 100%; height: 39px; font-size: 23px; }
     .emoji-pop button:hover { background: var(--glass-subtle); }
+    .sticker-pop { background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow), var(--glass-highlight); width: min(390px, calc(100vw - 32px)); padding: 9px; margin-bottom: 8px; max-height: 330px; overflow: hidden; }
+    .sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; max-height: 225px; overflow-y: auto; }
+    .sticker-grid button { min-width: 0; height: 78px; border: 1px solid var(--glass-border); border-radius: 13px; background: var(--glass-subtle); display: grid; place-items: center; padding: 5px; color: var(--text); }
+    .sticker-grid button img { width: 58px; height: 58px; object-fit: contain; }
+    .sticker-grid button span { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .sticker-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px; }
+    .sticker-tabs button { flex: 0 0 auto; border: 1px solid var(--glass-border); background: var(--glass-subtle); color: var(--text); border-radius: 999px; padding: 6px 9px; font-size: 11px; }
+    .sticker-tabs button.active { background: var(--blue-glass); color: white; }
+    .sticker-grid button:hover { background: var(--blue-glass); }
 
     .page { padding: 20px; display: none; overflow: auto; }
     .page.active { display: block; }
@@ -342,6 +379,22 @@
     .form-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
     .form-card input, .form-card textarea { width: 100%; margin-top: 6px; border: 1px solid var(--glass-border); background: var(--glass-strong); color: var(--text); border-radius: 12px; padding: 10px 12px; }
     .profile-actions { margin-top: 16px; }
+
+    /* Keep the profile area compact without changing its fields or behaviour. */
+    #view-profile { max-width: 1120px; margin: 0 auto; padding: 14px 18px; }
+    #view-profile > h2 { margin: 0 0 6px; font-size: 22px; }
+    #view-profile > .muted { margin: 0 0 10px; font-size: 13px; }
+    #view-profile .form-card { max-width: none; padding: 14px 16px; border-radius: 16px; margin-bottom: 12px; }
+    #view-profile .form-grid { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    #view-profile .field { margin-bottom: 6px; font-size: 13px; }
+    #view-profile .form-card input, #view-profile .form-card textarea { padding: 8px 10px; border-radius: 10px; }
+    #view-shop #cbk-gems-root { margin: 8px 0 !important; }
+    #view-profile #profile-form .btn { padding: 9px 13px; }
+    @media (max-width: 600px) {
+      #view-profile { padding: 12px; }
+      #view-profile .form-card { padding: 12px; }
+      #view-profile .form-grid { grid-template-columns: 1fr; gap: 8px; }
+    }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 20, 35, 0.35); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); display: grid; place-items: center; z-index: 90; padding: 16px; }
     .modal-card { width: 100%; max-width: 420px; background: linear-gradient(145deg, var(--glass-strong), var(--glass)); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: 1px solid var(--glass-border); border-radius: 28px; padding: 24px; box-shadow: var(--shadow), var(--glass-highlight); animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -445,6 +498,39 @@
       background: #181920;
     }
     .knet-brand{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #6384ad66;border-radius:999px;background:linear-gradient(135deg,#142b48,#211e43);color:#b9d8ff;font-size:11px;font-weight:800;letter-spacing:.08em;white-space:nowrap}.knet-brand:before{content:'';width:6px;height:6px;border-radius:50%;background:#58d6a0;margin-right:7px;box-shadow:0 0 9px #58d6a0}@media(max-width:520px){.knet-brand{display:none}}
+
+    /* ChatByKarnav Feature Pack Styles */
+    #cbk-tools-panel{position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.58);display:none;align-items:center;justify-content:center;padding:14px}
+    #cbk-tools-panel.open{display:flex}
+    #cbk-tools-card{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--glass-strong,#fff);color:var(--text,#171717);border:1px solid var(--glass-border);border-radius:20px;padding:18px;box-shadow:0 20px 70px #0005}
+    .cbk-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+    .cbk-tool-action,.cbk-pref-row{border:1px solid var(--glass-border);border-radius:12px;padding:10px;background:var(--glass-subtle);color:var(--text);font:inherit}
+    .cbk-tool-action{text-align:left;cursor:pointer}
+    .cbk-pref-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;font-size:13px}
+    .cbk-pref-row input{accent-color:var(--blue)}
+    #cbk-char-count{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+    body.cbk-large-text .msg-row{font-size:1.15rem}
+    body.cbk-compact .messages{gap:5px;padding-top:8px}
+    body.cbk-high-contrast{--glass-border:rgba(70,70,70,.8);--muted:#444}
+    body.dark.cbk-high-contrast{--glass-border:rgba(255,255,255,.7);--muted:#eee}
+    body.cbk-big-controls button{min-height:44px;min-width:42px}
+    body.cbk-no-avatars .msg-avatar{display:none}
+    body.cbk-wide-messages .msg-row{max-width:94%}
+    body.cbk-focus-mode .sidebar{display:none!important}
+    body.cbk-focus-mode .shell{grid-template-columns:minmax(0,1fr)}
+    body.cbk-reduced-motion *,body.cbk-reduced-motion *:before,body.cbk-reduced-motion *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+    @media(max-width:650px){.cbk-tools-grid{grid-template-columns:1fr}}
+  </style>
+  <style id="cbk-purple-text-theme">
+    body { --text:#6d28d9 !important; --muted:#7e22ce !important; --blue:#7c3aed !important; --blue-glass:linear-gradient(135deg,#a78bfa,#7c3aed) !important; --cbk-button-bg:#efe7ff; }
+    body.dark { --text:#d8b4fe !important; --muted:#c4b5fd !important; --blue:#c4b5fd !important; --cbk-button-bg:#302044; }
+    body * { color:var(--text) !important; }
+    body button, body .btn, body .send-btn { background:var(--cbk-button-bg) !important; color:var(--text) !important; border-color:rgba(124,58,237,.32) !important; }
+    body input, body textarea, body select { caret-color:var(--text); }
+    body input::placeholder, body textarea::placeholder { color:var(--muted) !important; opacity:.8; }
+    body a { text-decoration-color:currentColor; }
+    /* Keep the selected emoji/sticker tab visibly highlighted despite the forced button colours above. */
+    body .emoji-pop .emoji-tab.active, body .sticker-tabs button.active { background:var(--blue-glass) !important; color:#fff !important; }
   </style>
 </head>
 <body>
@@ -453,11 +539,23 @@
   <!-- Pre-login Welcome Screen -->
   <div class="welcome-screen" id="welcome-screen">
     <div class="welcome-icon"><img src="/assets/cbk-logo-mark.svg" alt="CBK logo"></div>
-    <h1>Welcome to ChatByKarnav</h1>
-    <p>Fast, simple, and private community messaging with your friends and classmates.</p>
+    <h1>ChatByKarnav — Chat. Connect. Explore.</h1>
+    <p>An online chat and messaging app for friends and classmates. Chat, connect and explore through private messages and group conversations.</p>
     <div class="about-us">
-      <strong>About Us:</strong> ChatByKarnav is made by <strong>Karnav Gandhi</strong> and is an iMessage copy built for fast, simple, and private messaging.
+      <strong>About Us:</strong> ChatByKarnav is a community messaging project created by Karnav Gandhi for friends and classmates.
     </div>
+    <nav aria-label="Public information" style="display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:0 0 18px;font-size:14px;">
+      <a href="/about.html">About ChatByKarnav</a>
+      <a href="/support.html">Support &amp; Contact</a>
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/terms.html">Terms of Service</a>
+      <a href="/community-guidelines.html">Community Guidelines</a>
+      <a href="/child-safety.html">Child Safety</a>
+      <a href="/account-deletion.html">Account & Data Deletion</a>
+      <a href="/report-abuse.html">Report Abuse</a>
+      <a href="/copyright.html">Copyright</a>
+      <a href="/accessibility.html">Accessibility</a>
+    </nav>
     <button type="button" id="welcome-continue" class="btn primary" style="width: 100%;" onclick="document.getElementById('welcome-screen').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('auth-email')?.focus();">
       Agree and continue
     </button>
@@ -522,6 +620,7 @@
         <button class="nav active" type="button" data-view="chat">Chats</button>
         <button class="nav" type="button" data-view="people">People</button>
         <button class="nav" type="button" data-view="profile">Profile</button>
+        <button class="nav" type="button" data-view="shop">Shop</button>
       </div>
       <div class="status-bar" id="status-bar"></div>
       <div class="section-label">Conversations</div>
@@ -542,7 +641,7 @@
           <button class="icon-btn" id="mobile-back" aria-label="Back">‹</button>
           <span class="avatar" id="chat-avatar">🌐</span>
           <div>
-            <h1 id="title">Community chat <span style="font-size:11px;vertical-align:middle;padding:4px 8px;border-radius:999px;background:#24466f;color:#cfe5ff;letter-spacing:.08em;">BETA</span></h1>
+            <h1 id="title">Community chat</h1>
             <div id="subtitle" class="subtitle">Everyone in the community</div>
           </div>
         </div>
@@ -558,6 +657,13 @@
           <button class="icon-btn" id="theme-toggle" title="Toggle theme">☀️</button>
         </div>
       </header>
+      <section id="beta-promo-banner" aria-label="ChatByKarnav beta access" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 18px;background:linear-gradient(100deg,rgba(10,132,255,.16),rgba(124,58,237,.10));border-bottom:1px solid var(--glass-border);">
+        <div style="min-width:0;flex:1;">
+          <strong style="display:block;font-size:14px;">🧪 Want to try new features?</strong>
+          <span id="beta-promo-copy" class="muted" style="font-size:12px;">Apply for ChatByKarnav Beta and help shape what comes next.</span>
+        </div>
+        <button type="button" id="beta-apply-now" class="btn primary" style="white-space:nowrap;">Apply for Beta Now</button>
+      </section>
 
       <!-- Post-login Home Welcome Screen -->
       <section class="home-welcome" id="home-welcome">
@@ -584,6 +690,7 @@
         </div>
         <div class="composer-wrap">
           <div id="emoji-pop" class="emoji-pop hidden"></div>
+          <div id="sticker-pop" class="sticker-pop hidden"></div>
           <div id="effect-picker" class="effect-picker hidden">
             <button type="button" class="effect-pill active" data-fx="">Normal</button>
             <button type="button" class="effect-pill" data-fx="slam">💥 Slam</button>
@@ -596,6 +703,7 @@
           </div>
           <div class="composer">
             <button class="emoji-toggle" id="emoji-toggle" type="button" title="Add emoji">😊</button>
+            <button class="emoji-toggle" id="sticker-toggle" type="button" title="Send a CBK original sticker" aria-label="Send a CBK original sticker">🎨</button>
             <button class="emoji-toggle" id="photo-toggle" type="button" title="Send photo">📷</button>
             <button class="emoji-toggle" id="file-toggle" type="button" title="Send video, PDF, or file">📎</button>
             <input id="file-input" type="file" accept="video/*,application/pdf,.doc,.docx,.zip,.txt,image/*" class="hidden">
@@ -622,11 +730,11 @@
 
       <section class="page" id="view-profile">
         <h2>Your profile</h2>
-        <p class="muted">Choose what other members can see.</p>
+        <p class="muted">Manage the details and settings shown on your account.</p>
         <form id="profile-form" class="form-card" style="margin-top: 18px;">
           <div class="form-grid">
             <label class="field">Display name <input id="display-name" maxlength="40" required></label>
-            <label class="field">Memoji <input id="profile-memoji" maxlength="8" value="🙂"></label>
+            <label class="field">Profile avatar <input id="profile-memoji" type="hidden" value="🙂"><span class="muted" style="display:block;font-size:12px;margin-top:5px;">Create and customise your avatar in the separate studio.</span><a class="btn secondary" href="/avatar-studio/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-top:8px;">🎨 Open Avatar Studio</a><span class="muted" style="display:block;font-size:12px;margin-top:7px;">After creating your avatar, return here and select “Save profile”.</span></label>
             <label class="field">Grade <input id="grade" maxlength="40"></label>
             <label class="field">Division <input id="division" maxlength="40"></label>
             <label class="field">School <input id="school" maxlength="100"></label>
@@ -650,7 +758,7 @@
           <h3 style="margin-top:0;">Account settings</h3>
           <label class="field" style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;">
             <input id="profile-email-updates" type="checkbox" style="width:auto;margin-top:3px;flex:0 0 auto;">
-            <span><strong>Email me ChatByKarnav updates</strong><br><span class="muted">Receive occasional announcements. You can turn this off at any time.</span></span>
+            <span><strong>Email me ChatByKarnav updates</strong><br><span class="muted">Receive occasional announcements about new features, improvements and important website updates.</span></span>
           </label>
           <div id="profile-email-updates-status" class="auth-status" role="status" aria-live="polite"></div>
           <div id="profile-push-integration-anchor"></div>
@@ -658,7 +766,14 @@
             <button type="button" id="change-password-btn" class="btn secondary">Change password</button>
             <button type="button" id="delete-account-btn" class="btn danger-btn">Delete profile</button>
           </div>
+          <div id="change-password-status" class="auth-status" role="status" aria-live="polite"></div>
         </div>
+      </section>
+
+      <section class="page" id="view-shop">
+        <h2>CBK Shop</h2>
+        <p class="muted">Explore rewards, earn gems and customise your CBK experience.</p>
+        <div id="cbk-gems-root" class="form-card" style="margin:16px 0;"></div>
       </section>
     </main>
   </div>
@@ -864,6 +979,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="/cbk-stickers.js"></script>
   <script>
     // === KNet Core: ChatByKarnav's unified backend layer ===
     const IS_BETA_SITE = /^\/beta(?:\/|$)/.test(window.location.pathname);
@@ -962,8 +1078,17 @@
     async function messagingAction(action, payload = {}) {
       const jwt = await awAccount.createJWT();
       const execution = await awFunctions.createExecution({ functionId: 'create-private-chat', body: JSON.stringify({ action, ...payload, userJwt: jwt.jwt }), async: false, xpath: '/', method: 'POST', headers: { 'Content-Type': 'application/json' } });
-      let result; try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) { throw new Error('Messaging service returned an invalid response.'); }
-      if (execution.status !== 'completed' || Number(execution.responseStatusCode) >= 400 || result.ok === false) throw new Error(result.error || execution.errors || 'Messaging action failed.');
+      let result = {};
+      try { result = JSON.parse(execution.responseBody || '{}'); } catch (_) {}
+      const status = Number(execution.responseStatusCode || 0);
+      if (execution.status !== 'completed' || status >= 400 || result.ok === false) {
+        if (status === 422) throw new Error(result.error || 'Message blocked: profanity, bullying or threatening language was detected. Please rewrite it.');
+        if (result.error) throw new Error(result.error);
+        if (status === 401) throw new Error('Your session expired. Sign in again and retry.');
+        if (status === 403) throw new Error('You do not have permission to perform this messaging action.');
+        if (status >= 500 || execution.status !== 'completed') throw new Error('Messaging service is temporarily unavailable. Your message was not sent. Please retry.');
+        throw new Error('Message could not be accepted. Check the conversation and try again.');
+      }
       return result;
     }
 
@@ -984,6 +1109,18 @@
       '🦄','🐲','🤖','👾','👻','👽','🧑‍💻','🥷'
     ];
 
+    const CHAT_EMOJI_CATEGORIES = {
+      Smileys: '😀 😃 😄 😁 😆 😅 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖',
+      People: '👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👨 👩 🧔 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 🧑‍💻 🧑‍🎨 🧑‍🚀 🧑‍🍳 🧑‍🔬 🧑‍🏫 🧑‍🚒 🥷 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟',
+      Animals: '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🦍 🦧 🐔 🐧 🐦 🐤 🐣 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🫏 🐝 🪱 🦋 🐌 🐞 🐜 🪰 🦟 🪲 🪳 🕷️ 🦂 🐢 🐍 🦎 🐙 🦑 🦀 🦞 🦐 🦪 🐠 🐟 🐡 🦈 🐬 🐳 🐋 🐊 🦭 🦦 🦥 🦨 🦘 🦡 🦔 🐾 🦃 🦚 🦜 🦢 🦩 🕊️ 🐇 🐿️ 🦫 🦣 🐉 🐲',
+      Nature: '🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🍄 🪺 🪹 🌾 💐 🌷 🪷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐ 🌟 ✨ ⚡ ☄️ 💥 🔥 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 💧 💦 ☔ ☂️ 🌊',
+      Food: '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🫒 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🍄 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕ 🫖 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉',
+      Activities: '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🏋️ 🤼 🤸 ⛹️ 🤺 🤾 🏌️ 🏇 🧘 🏄 🏊 🚣 🧗 🚴 🚵 🎯 🪂 🎮 🕹️ 🎲 ♟️ 🧩 🧸 🪅 🪩 🎨 🧵 🪡 🧶 🪢 🎼 🎵 🎶 🎤 🎧 🎷 🪗 🎸 🎹 🎺 🎻 🪕 🥁 🪘',
+      Travel: '🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🏍️ 🛵 🚲 🛴 🛞 🚏 🛣️ 🛤️ ⛽ 🚨 🚥 🚦 🛑 🚧 ⚓ 🛟 ⛵ 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🌋 🗻 🏔️ 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🧱 🏘️ 🏚️ 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗼 🗽 ⛪ 🕌 🛕 🕍 ⛩️ 🕋',
+      Objects: '⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 💽 💾 💿 📀 🧮 🎥 🎞️ 📷 📸 📹 📼 🔍 🔎 💡 🔦 🕯️ 🪔 🧯 🛢️ 💸 💵 💴 💶 💷 🪙 💰 💳 🧾 ✉️ 📧 📨 📩 📤 📥 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧷 📌 📍 ✂️ 🖇️ 📎 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 📚 📖 🔖 🧠 💬 🗨️ 🗯️ 💭 💤 🔔 🔕 🎁 🎈 🎉 🎊 🎀 🪄 🪅 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️',
+      Symbols: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤 ✨ 🌟 ⭐ 🔥 ⚡ ☀️ 🌙 ☁️ ☔ ❄️ ☘️ 🌹 🌻 🍀 🎵 🎶 ➕ ➖ ✖️ ➗ ♾️ 💲 ™️ ©️ ®️ 〰️ ➰ ➿ ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 ⬛ ⬜ ◼️ ◻️ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔰 ♻️ ⚜️ 🔱 📛 🚫 ⛔ ❌ ⭕ 💢 🚩 🏳️ 🏴 🏁'
+    };
+
     let user = null;
     // Shared, read-only auth bridge for isolated features such as Web Push.
     let pushEligible = false; // true only for signed-in, non-child accounts (set in signedIn)
@@ -998,7 +1135,10 @@
     let unsubRealtime = null;
     let allThreads = [];
     let lastDocs = [];
-    let msgLimit = 50;
+    const MESSAGE_PAGE_SIZE = 50;
+    let hasMoreMessages = true;
+    let isLoadingOlderMessages = false;
+    let messageFetchVersion = 0;
     let isInitialLoad = true;
     let unreadBgCount = 0;
     let reply = null;
@@ -1090,7 +1230,8 @@
       if (mode !== 'signup') $('email-updates-optin').checked = false;
       updateSignupAccountFields();
       $('auth-email').placeholder = mode === 'signin' ? 'Email address' : 'you@example.com';
-      $('auth-email-field').firstChild.textContent = mode === 'signin' ? 'Email address ' : 'Email ';
+      const labelSpan = $('auth-email-field').querySelector('span');
+      if (labelSpan) labelSpan.textContent = mode === 'signin' ? 'Email address' : 'Email';
       $('auth-email')?.focus();
     }
 
@@ -1163,7 +1304,8 @@
 
       const avatarEl = document.createElement('span');
       avatarEl.className = 'avatar';
-      avatarEl.textContent = thread.avatar;
+      setAvatarContent(avatarEl, thread.avatar);
+      avatarEl.dataset.cbkUid = (thread.type === 'private' && thread.peer && thread.peer.uid) || '';
 
       const copyEl = document.createElement('span');
       copyEl.className = 'thread-copy';
@@ -1188,8 +1330,19 @@
       return item;
     }
 
+    // Lets the Gems cosmetics module show the other person's frame, accessory and badge in the chat header.
+    function setHeaderCosmeticsUid(uid) {
+      const headerAvatar = $('chat-avatar'), headerTitle = $('title');
+      if (uid) { headerAvatar.dataset.cbkUid = uid; headerTitle.dataset.cbkNameUid = uid; }
+      else { delete headerAvatar.dataset.cbkUid; delete headerTitle.dataset.cbkNameUid; }
+    }
+
     function openConversationByObj(thread) {
-      msgLimit = 50;
+      setHeaderCosmeticsUid(thread.type === 'private' && thread.peer ? thread.peer.uid : '');
+      messageFetchVersion++;
+      lastDocs = [];
+      hasMoreMessages = true;
+      isLoadingOlderMessages = false;
       if (typingConversation && typingConversation !== thread.id) stopTyping();
       if (thread.type === 'global') {
         active = 'global'; activePeer = null;
@@ -1209,10 +1362,12 @@
         active = thread.id; activePeer = thread.peer;
         showTypingUsers(thread.typingUsers || []);
         $('title').textContent = thread.name; $('subtitle').textContent = 'Private conversation';
-        $('chat-avatar').textContent = thread.avatar;
+        setAvatarContent($('chat-avatar'), thread.avatar);
         $('mute-toggle').classList.remove('hidden'); $('block-toggle').classList.remove('hidden');
         $('archive-toggle').classList.remove('hidden'); $('disappear-toggle').classList.remove('hidden');
       }
+      window.currentConversationId = active;
+      window.cbkSyncDraftForThread?.();
       updateMuteBlockIcons();
       document.querySelectorAll('.thread').forEach((n) => n.classList.toggle('selected', n.dataset.threadId === active));
       fetchMessages();
@@ -1331,19 +1486,83 @@
       }));
     }
     async function fetchMessages() {
-      const box = $('messages'); if (!box || !user) return;
-      if (isInitialLoad) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
+      const box = $('messages');
+      if (!box || !user || !active) return;
+      const conversationId = active;
+      const fetchVersion = ++messageFetchVersion;
+      const existingDocs = lastDocs.slice();
+      isLoadingOlderMessages = false;
+      const shouldShowLoader = existingDocs.length === 0;
+      if (shouldShowLoader) box.innerHTML = '<div class="empty muted">Loading messages…</div>';
 
       try {
         const res = await awDb.listDocuments(DB_ID, 'messages', [
-          Query.equal('convId', active),
+          Query.equal('convId', conversationId),
           Query.orderDesc('$createdAt'),
-          Query.limit(msgLimit)
+          Query.limit(MESSAGE_PAGE_SIZE)
         ]);
-        const docs=(res.documents||[]).reverse(); lastDocs=docs; isInitialLoad=false; await markMessagesDeliveredAndRead(docs); renderMessages(docs);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        const newestDocs = (res.documents || []).reverse();
+        // Preserve older pages, but discard stale rows in the freshly queried range.
+        const oldestFreshTime = newestDocs.length
+          ? new Date(newestDocs[0].$createdAt || 0).getTime()
+          : Number.NEGATIVE_INFINITY;
+        const preservedOlder = newestDocs.length
+          ? existingDocs.filter((doc) => {
+              const createdAt = new Date(doc.$createdAt || 0).getTime();
+              return Number.isFinite(createdAt) && createdAt < oldestFreshTime;
+            })
+          : [];
+        const merged = new Map(preservedOlder.map((doc) => [doc.$id, doc]));
+        newestDocs.forEach((doc) => merged.set(doc.$id, doc));
+        lastDocs = Array.from(merged.values()).sort((a, b) => new Date(a.$createdAt || 0) - new Date(b.$createdAt || 0));
+        hasMoreMessages = newestDocs.length === MESSAGE_PAGE_SIZE || (preservedOlder.length > 0 && hasMoreMessages);
+        isInitialLoad = false;
+        await markMessagesDeliveredAndRead(newestDocs, conversationId);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        renderMessages(lastDocs);
       } catch (error) {
+        if (fetchVersion !== messageFetchVersion || active !== conversationId) return;
         console.error('Fetch messages error', error);
         setStatus('chat-status', 'Could not load messages', true);
+      }
+    }
+
+    async function fetchOlderMessages() {
+      const box = $('messages');
+      if (!box || !user || !active || !lastDocs.length || !hasMoreMessages || isLoadingOlderMessages) return;
+      const conversationId = active;
+      const oldestMessageId = lastDocs[0]?.$id;
+      if (!oldestMessageId) return;
+      const fetchVersion = ++messageFetchVersion;
+      isLoadingOlderMessages = true;
+      renderMessages(lastDocs, { preserveScroll: true });
+      try {
+        const res = await awDb.listDocuments(DB_ID, 'messages', [
+          Query.equal('convId', conversationId),
+          Query.orderDesc('$createdAt'),
+          Query.cursorBefore(oldestMessageId),
+          Query.limit(MESSAGE_PAGE_SIZE)
+        ]);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        const olderDocs = (res.documents || []).reverse();
+        const merged = new Map(lastDocs.map((doc) => [doc.$id, doc]));
+        olderDocs.forEach((doc) => merged.set(doc.$id, doc));
+        lastDocs = Array.from(merged.values()).sort((a, b) => new Date(a.$createdAt || 0) - new Date(b.$createdAt || 0));
+        hasMoreMessages = olderDocs.length === MESSAGE_PAGE_SIZE;
+        await markMessagesDeliveredAndRead(olderDocs, conversationId);
+        if (fetchVersion !== messageFetchVersion || active !== conversationId || !user) return;
+        renderMessages(lastDocs, { preserveScroll: true });
+      } catch (error) {
+        if (fetchVersion === messageFetchVersion && active === conversationId) {
+          console.error('Load older messages error', error);
+          showToast('Could not load older messages. Please try again.', true);
+        }
+      } finally {
+        if (fetchVersion === messageFetchVersion && active === conversationId) {
+          isLoadingOlderMessages = false;
+          renderMessages(lastDocs, { preserveScroll: true });
+        }
       }
     }
 
@@ -1379,16 +1598,19 @@
       showToast(exists ? 'Removed from Starred.' : 'Message starred ⭐');
     }
 
-    function renderMessages(docs) {
+    function renderMessages(docs, options = {}) {
       const box = $('messages'); if (!box) return;
+      const previousHeight = box.scrollHeight;
+      const previousTop = box.scrollTop;
       box.innerHTML = '';
 
-      if (docs.length >= msgLimit) {
+      if (hasMoreMessages && docs.length) {
         const moreBtn = document.createElement('button');
         moreBtn.type = 'button';
         moreBtn.className = 'btn secondary load-more-btn';
-        moreBtn.textContent = 'Load older messages';
-        moreBtn.addEventListener('click', () => { msgLimit += 50; fetchMessages(); });
+        moreBtn.textContent = isLoadingOlderMessages ? 'Loading older messages…' : 'Load older messages';
+        moreBtn.disabled = isLoadingOlderMessages;
+        moreBtn.addEventListener('click', fetchOlderMessages);
         box.appendChild(moreBtn);
       }
 
@@ -1421,6 +1643,7 @@
         const avatar = document.createElement('div');
         avatar.className = 'msg-avatar';
         avatar.textContent = message.senderName ? initials(message.senderName) : '🙂';
+        avatar.dataset.cbkUid = message.sender || '';
 
         const wrap = document.createElement('div');
         wrap.className = 'bubble-wrap';
@@ -1428,7 +1651,7 @@
         const meta = document.createElement('div');
         meta.className = 'msg-meta';
         const timeStr = createdDate ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(createdDate) : '';
-        const readBy=Array.isArray(message.readBy)?message.readBy.filter(uid=>uid!==message.sender):[]; const delivered=Array.isArray(message.deliveredTo)?message.deliveredTo.filter(uid=>uid!==message.sender):[]; const receipt=isMine?(readBy.length?' • Seen':delivered.length?' • Delivered':''):''; meta.textContent=`${message.senderName||'Member'} • ${timeStr}${receipt}`;
+        const readBy=Array.isArray(message.readBy)?message.readBy.filter(uid=>uid!==message.sender):[]; const delivered=Array.isArray(message.deliveredTo)?message.deliveredTo.filter(uid=>uid!==message.sender):[]; const receipt=isMine?(readBy.length?' • Seen':delivered.length?' • Delivered':''):''; meta.textContent=`${message.senderName||'Member'} • ${timeStr}${receipt}`; meta.dataset.cbkNameUid = message.sender || ''; meta.dataset.cbkBadgePos = 'before';
 
         const actions = document.createElement('span');
         actions.className = 'msg-actions';
@@ -1453,17 +1676,6 @@
         starBtn.addEventListener('click', () => toggleStarMessage(message.$id, message));
         actions.appendChild(starBtn);
         const reactBtn=document.createElement('button');reactBtn.type='button';reactBtn.className='msg-action-btn';reactBtn.textContent='😊';reactBtn.title='React to message';reactBtn.setAttribute('aria-label','React to message');reactBtn.addEventListener('click',()=>{const emoji=prompt('Enter one emoji reaction:','❤️');if(emoji&&Array.from(emoji.trim()).length<=4)toggleReaction(message,emoji.trim());});actions.appendChild(reactBtn);
-        const readAloudBtn = document.createElement('button');
-        readAloudBtn.type = 'button'; readAloudBtn.className = 'msg-action-btn beta-read-aloud'; readAloudBtn.textContent = '🔊'; readAloudBtn.title = 'Read message aloud'; readAloudBtn.setAttribute('aria-label', 'Read message aloud');
-        readAloudBtn.addEventListener('click', () => {
-          if (!('speechSynthesis' in window) || !message.text) return showToast('Read aloud is not supported in this browser.', true);
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(message.text.replace(/^CBK_POLL_V1:[\s\S]*$/, 'Poll message'));
-          utterance.rate = 1; utterance.pitch = 1;
-          window.speechSynthesis.speak(utterance);
-          showToast('Reading message aloud…');
-        });
-        actions.appendChild(readAloudBtn);
 
         if (isMine && message.text) {
           const editBtn = document.createElement('button');
@@ -1568,42 +1780,17 @@
         }
 
         if (message.text) {
-          if (message.text.startsWith('CBK_POLL_V1:')) {
-            try {
-              const poll = JSON.parse(message.text.slice('CBK_POLL_V1:'.length));
-              if (poll && typeof poll.question === 'string' && Array.isArray(poll.options)) {
-                const votes = poll.votes && typeof poll.votes === 'object' ? poll.votes : {};
-                const totalVotes = Object.keys(votes).length;
-                const pollCard = document.createElement('div'); pollCard.className = 'poll-card';
-                const question = document.createElement('div'); question.className = 'poll-q'; question.textContent = '📊 ' + poll.question; pollCard.appendChild(question);
-                poll.options.slice(0, 6).forEach((option, index) => {
-                  const count = Object.values(votes).filter(v => Number(v) === index).length;
-                  const percent = totalVotes ? Math.round(count * 100 / totalVotes) : 0;
-                  const choice = document.createElement('button'); choice.type = 'button'; choice.className = 'poll-opt' + (Number(votes[user.$id]) === index ? ' voted' : '');
-                  choice.textContent = option + ' — ' + count + ' (' + percent + '%)';
-                  choice.addEventListener('click', async () => {
-                    choice.disabled = true;
-                    try { await requestBetaApi({ action: 'poll.vote', messageId: message.$id, optionIndex: index }); fetchMessages(); }
-                    catch (err) { showToast(err.message || 'Could not save your poll vote.', true); choice.disabled = false; }
-                  });
-                  pollCard.appendChild(choice);
-                });
-                const pollMeta = document.createElement('small'); pollMeta.className = 'muted'; pollMeta.textContent = totalVotes + ' vote' + (totalVotes === 1 ? '' : 's'); pollCard.appendChild(pollMeta);
-                bubble.appendChild(pollCard);
-              }
-            } catch (_) { const txt = document.createElement('div'); txt.textContent = 'This poll could not be displayed.'; bubble.appendChild(txt); }
-          } else {
-            const txt = document.createElement('div');
-            renderTextWithLinks(txt, message.text);
-            bubble.appendChild(txt);
-          }
+          const txt = document.createElement('div');
+          renderTextWithLinks(txt, message.text);
+          bubble.appendChild(txt);
         }
         wrap.appendChild(bubble);
         let reactions={};try{reactions=typeof message.reactions==='string'?JSON.parse(message.reactions||'{}'):(message.reactions||{});}catch(_){} const counts=Object.entries(reactions).reduce((a,[uid,emoji])=>{if(typeof emoji==='string'&&emoji)a[emoji]=(a[emoji]||0)+1;return a;},{}); const entries=Object.entries(counts); if(entries.length){const rr=document.createElement('div');rr.className='reactions-row';entries.forEach(([emoji,count])=>{const pill=document.createElement('button');pill.type='button';pill.className='reaction-pill'+(reactions[user.$id]===emoji?' mine':'');pill.textContent=`${emoji} ${count}`;pill.setAttribute('aria-label',`${count} ${emoji} reactions`);pill.addEventListener('click',()=>toggleReaction(message,emoji));rr.appendChild(pill);});wrap.appendChild(rr);}
         row.appendChild(avatar); row.appendChild(wrap); box.appendChild(row);
       });
 
-      box.scrollTop = box.scrollHeight;
+      if (options.preserveScroll) box.scrollTop = previousTop + (box.scrollHeight - previousHeight);
+      else box.scrollTop = box.scrollHeight;
     }
 
     async function sendMessage(extra = {}) {
@@ -1613,7 +1800,7 @@
       const currentUserId = user.$id;
       const replySnapshot = reply ? { ...reply } : null;
       const effectSnapshot = selectedEffect;
-      const rawText = typeof extra.text === 'string' ? extra.text.trim() : textarea.value.trim();
+      const rawText = textarea.value.trim();
       const text = replySnapshot ? `↪ [${replySnapshot.sender}: ${replySnapshot.text.slice(0, 30)}] ${rawText}` : rawText;
       if (!text && !extra.fileId && !extra.image && !extra.video && !extra.fileUrl && !extra.audio) return;
 
@@ -1644,18 +1831,27 @@
         }
 
 
-        textarea.value = '';
-        selectedEffect = '';
-        document.querySelectorAll('.effect-pill').forEach((b) => b.classList.toggle('active', b.dataset.fx === ''));
-        $('effect-picker').classList.add('hidden');
-        clearReply();
-        fetchMessages();
+        // Only clear the composer belonging to the conversation that initiated this send.
+        if (active === conversationId && user?.$id === currentUserId) {
+          const composerUnchanged = textarea.value.trim() === rawText;
+          if (composerUnchanged) {
+            textarea.value = '';
+            window.cbkClearDraftForThread?.();
+            if (selectedEffect === effectSnapshot) {
+              selectedEffect = '';
+              document.querySelectorAll('.effect-pill').forEach((b) => b.classList.toggle('active', b.dataset.fx === ''));
+              $('effect-picker').classList.add('hidden');
+            }
+            if (replySnapshot && reply?.sender === replySnapshot.sender && reply?.text === replySnapshot.text) clearReply();
+          }
+          fetchMessages();
+        }
       } catch (err) {
         console.error(err);
         showToast(friendlyError(err, 'Message could not be sent. Check your connection and try again.'), true);
       } finally {
         sendLock = false;
-        $('send').disabled = false;
+        if ($('send')) $('send').disabled = false;
       }
     }
     window.sendMessage = sendMessage;
@@ -1699,9 +1895,37 @@
       }
     }
 
+    async function uploadAndSendSticker(sticker) {
+      if (!sticker || typeof sticker.src !== 'string' || !sticker.src.startsWith('data:image/svg+xml,')) {
+        showToast('This sticker could not be loaded. Please try another one.', true);
+        return;
+      }
+      showToast('Preparing sticker…');
+      try {
+        const response = await fetch(sticker.src);
+        if (!response.ok) throw new Error('Could not read sticker artwork.');
+        const svgBlob = await response.blob();
+        const bitmap = await createImageBitmap(svgBlob);
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width || 320;
+        canvas.height = bitmap.height || 320;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Could not prepare sticker image.');
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close?.();
+        const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!pngBlob) throw new Error('Could not convert sticker to PNG.');
+        const safeName = String(sticker.name || 'sticker').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sticker';
+        const file = new File([pngBlob], `cbk-sticker-${safeName}.png`, { type: 'image/png' });
+        await uploadAndSendFile(file);
+      } catch (err) {
+        console.error('Sticker preparation error:', err);
+        showToast("Couldn't prepare this sticker. Please try again.", true);
+      }
+    }
+
     async function openPrivate(peer) {
       if (!user || !peer?.uid) return;
-      msgLimit = 50;
       try {
         const conv = await createConversationOnServer({
           type: 'private',
@@ -1784,11 +2008,13 @@
 
           const av = document.createElement('span');
           av.className = 'avatar';
-          av.textContent = person.avatar;
+          setAvatarContent(av, person.avatar);
+          av.dataset.cbkUid = person.uid || '';
 
           const info = document.createElement('div');
           const strong = document.createElement('strong');
           strong.textContent = person.name;
+          strong.dataset.cbkNameUid = person.uid || '';
           info.appendChild(strong);
 
           head.appendChild(av);
@@ -1805,6 +2031,22 @@
           box.appendChild(card);
         });
       } catch (error) { console.error(error); setStatus('people-status', 'Could not load people.', true); }
+    }
+
+
+    function setAvatarContent(element, value) {
+      if (!element) return;
+      const avatar = String(value || '🙂');
+      if (avatar.startsWith('data:image/')) {
+        const image = document.createElement('img');
+        image.className = 'avatar-image';
+        image.alt = 'Profile avatar';
+        image.decoding = 'async';
+        image.src = avatar;
+        element.replaceChildren(image);
+      } else {
+        element.textContent = avatar;
+      }
     }
 
     async function prepareProfileAvatarForScreening(value) {
@@ -1942,8 +2184,7 @@
       const subscription = awClient.subscribe([
         `tablesdb.${DB_ID}.tables.messages.rows`,
         `tablesdb.${DB_ID}.tables.conversations.rows`,
-        `tablesdb.${DB_ID}.tables.calls.rows`,
-        `tablesdb.${DB_ID}.tables.publicProfiles.rows`
+        `tablesdb.${DB_ID}.tables.calls.rows`
       ], (response) => {
         const payload = response.payload;
         if (!payload) return;
@@ -1953,7 +2194,7 @@
             if (payload.sender !== user.$id) markMessagesDeliveredAndRead([payload]).catch(() => {});
             if (document.hidden && !mutedThreads.includes(active) && payload.sender !== user.$id) {
               unreadBgCount++;
-              document.title = `(${unreadBgCount}) Messages | ChatByKarnav`;
+              document.title = `(${unreadBgCount}) ChatByKarnav | Chat, Connect & Explore`;
               playChime();
             }
             fetchMessages();
@@ -1966,7 +2207,6 @@
           loadThreads();
         }
 
-        if (payload.$tableId === 'publicProfiles' && payload.$id === activePeer?.uid) refreshBetaPeerPresence();
         if (payload.$tableId === 'calls' && window.handleRealtimeCall) {
           window.handleRealtimeCall(payload);
         }
@@ -2096,17 +2336,19 @@
         avatar: saved.avatar || saved.memoji || '🙂',
         bio: saved.bio || ''
       };
-
       try {
-        const emailPrefs = await awAccount.getPrefs();
-        $('profile-email-updates').checked = emailPrefs.emailUpdates === true;
-      } catch (_) { $('profile-email-updates').checked = false; }
+        const accountPrefs = await awAccount.getPrefs();
+        $('profile-email-updates').checked = accountPrefs.emailUpdates === true;
+      } catch (_) {
+        $('profile-email-updates').checked = false;
+      }
+
       $('display-name').value = profile.name;
       if ($('bio')) $('bio').value = profile.bio || '';
       $('profile-memoji').value = profile.avatar;
       $('self-name').textContent = profile.name;
-      $('self-avatar').textContent = profile.avatar;
-      renderMemojiPicker(profile.avatar);
+      setAvatarContent($('self-avatar'), profile.avatar);
+      if (!String(profile.avatar || '').startsWith('data:image/svg+xml')) renderMemojiPicker(profile.avatar);
       refreshBetaStatus();
 
       startRealtimeSubscription();
@@ -2295,14 +2537,29 @@
     }
 
     window.CBKAIAPI = Object.freeze({ request: (payload) => requestBetaApi(payload), getUser: () => user });
+    window.CBKGemsAPI = Object.freeze({ request: (payload, adminSession = '') => requestBetaApi({ ...payload, ...(adminSession ? { adminSession } : {}) }), getUser: () => user });
+
     async function refreshBetaStatus() {
       if (!user) return;
       try {
         const result = await requestBetaApi({ action: 'status' });
         const labels = { approved: 'Approved — beta access is ready!', pending: 'Pending — your application is awaiting review.', rejected: 'Not approved — you may reapply.', suspended: 'Suspended — beta access is currently disabled.', not_applied: 'You have not applied yet.' };
         $('beta-access-status').textContent = labels[result.status] || 'Status: ' + result.status;
-        if (result.status === 'approved') $('profile-beta-apply').textContent = 'Open Beta Website';
-        else $('profile-beta-apply').textContent = 'Apply for Beta Access';
+        if (result.status === 'approved') {
+          $('profile-beta-apply').textContent = 'Open Beta Website';
+          $('beta-promo-copy').textContent = 'Your beta access is approved. Open the beta website now.';
+          $('beta-apply-now').textContent = 'Open Beta Website';
+        } else {
+          $('profile-beta-apply').textContent = 'Apply for Beta Access';
+          const promo = {
+            pending: 'Your beta application is awaiting review.',
+            rejected: 'You can submit a new beta application.',
+            suspended: 'Beta access is currently suspended.',
+            not_applied: 'Apply for ChatByKarnav Beta and help shape what comes next.'
+          };
+          $('beta-promo-copy').textContent = promo[result.status] || promo.not_applied;
+          $('beta-apply-now').textContent = result.status === 'pending' ? 'View Application Status' : 'Apply for Beta Now';
+        }
         $('profile-beta-apply').dataset.betaStatus = result.status;
       } catch (error) {
         $('beta-access-status').textContent = error.message || 'Could not load beta status.';
@@ -2325,6 +2582,33 @@
     }
 
     function closeBetaApplication() { betaModal.classList.add('hidden'); }
+    async function handleBetaPromoClick() {
+      if (!user) {
+        sessionStorage.setItem('cbk_open_beta_application', '1');
+        $('welcome-screen').classList.add('hidden');
+        $('login').classList.remove('hidden');
+        setAuthMode('signin');
+        setStatus('auth-status', 'Sign in or create an account to apply for beta access.');
+        $('auth-email')?.focus();
+        return;
+      }
+      await refreshBetaStatus();
+      const betaStatus = $('profile-beta-apply').dataset.betaStatus;
+      if (betaStatus === 'approved') {
+        window.location.href = '/beta/';
+        return;
+      }
+      if (betaStatus === 'pending') {
+        showToast('Your beta application is already awaiting review.');
+        return;
+      }
+      if (betaStatus === 'suspended') {
+        showToast('Your beta access is currently suspended. Please contact support.', true);
+        return;
+      }
+      openBetaApplication();
+    }
+    $('beta-apply-now').addEventListener('click', handleBetaPromoClick);
     $('beta-application-close').addEventListener('click', closeBetaApplication);
     $('beta-application-cancel').addEventListener('click', closeBetaApplication);
     betaModal.addEventListener('click', (event) => { if (event.target === betaModal) closeBetaApplication(); });
@@ -2381,35 +2665,51 @@
       } catch (error) { setStatus('auth-status', 'Could not send reset email. Check the address and try again.', true); }
     });
 
+    $('profile-form').addEventListener('submit', saveProfile);
     $('profile-email-updates').addEventListener('change', async () => {
       const checkbox = $('profile-email-updates');
-      const previous = !checkbox.checked;
       checkbox.disabled = true;
-      $('profile-email-updates-status').textContent = 'Saving preference…';
+      setStatus('profile-email-updates-status', 'Saving preference…');
       try {
         const currentPrefs = await awAccount.getPrefs();
-        await awAccount.updatePrefs({ prefs: {
-          ...(currentPrefs || {}),
-          emailUpdates: checkbox.checked,
-          emailUpdatesConsentAt: checkbox.checked ? new Date().toISOString() : null
-        }});
-        $('profile-email-updates-status').textContent = checkbox.checked ? 'Email update preference saved.' : 'Email updates turned off.';
+        await awAccount.updatePrefs({
+          prefs: {
+            ...(currentPrefs || {}),
+            emailUpdates: checkbox.checked,
+            emailUpdatesConsentAt: checkbox.checked ? new Date().toISOString() : null
+          }
+        });
+        setStatus('profile-email-updates-status', checkbox.checked ? 'Email update preference saved.' : 'Email updates turned off.');
       } catch (error) {
-        checkbox.checked = previous;
-        $('profile-email-updates-status').textContent = error.message || 'Could not save your preference.';
-      } finally { checkbox.disabled = false; }
+        checkbox.checked = !checkbox.checked;
+        setStatus('profile-email-updates-status', error.message || 'Could not save this preference.', true);
+      } finally {
+        checkbox.disabled = false;
+      }
     });
 
-    $('profile-form').addEventListener('submit', saveProfile);
-
     $('change-password-btn').addEventListener('click', async () => {
-      const newPass = prompt('Enter new password (min 8 characters):');
-      const oldPass = newPass ? prompt('Enter your current password to confirm:') : null;
-      if (!newPass || !oldPass) return;
+      const button = $('change-password-btn');
+      const statusId = 'change-password-status';
+      if (!user) return setStatus(statusId, 'Please sign in again to request a password reset.', true);
+      const email = String(user.email || '').trim();
+      if (!email || email.toLowerCase().endsWith('.invalid')) {
+        setStatus(statusId, 'Child accounts use parent/guardian-assisted recovery. Sign out, enter the child username on the sign-in screen, and choose “Forgot password?” to request a recovery code from the registered parent or guardian.', true);
+        return;
+      }
+      button.disabled = true;
+      setStatus(statusId, 'Sending a secure password reset link to your account email…');
       try {
-        await awAccount.updatePassword({ password: newPass, oldPassword: oldPass });
-        showToast('Password updated!');
-      } catch (err) { showToast('Could not update password.', true); }
+        await awAccount.createRecovery({
+          email,
+          url: window.location.origin + '/reset-password/'
+        });
+        setStatus(statusId, 'Password reset link sent. Check your account email and follow the link to choose a new password.');
+      } catch (error) {
+        setStatus(statusId, 'Could not send the reset link. Check that your account email is accessible, then try again.', true);
+      } finally {
+        button.disabled = false;
+      }
     });
 
     $('delete-account-btn').addEventListener('click', async () => {
@@ -2583,23 +2883,91 @@
       const q = $('poll-question').value.trim();
       const opts = [$('poll-opt-1').value.trim(), $('poll-opt-2').value.trim(), $('poll-opt-3').value.trim()].filter(Boolean);
       if (!q || opts.length < 2) return showToast('Enter a question and at least 2 options.', true);
-      await sendMessage({ text: 'CBK_POLL_V1:' + JSON.stringify({ question: q, options: opts, votes: {} }) });
+      await sendMessage({ text: `📊 POLL: ${q}\n• ${opts.join('\n• ')}` });
       $('poll-modal').classList.add('hidden');
       $('poll-question').value = ''; $('poll-opt-1').value = ''; $('poll-opt-2').value = ''; $('poll-opt-3').value = '';
     });
 
-    $('emoji-toggle').addEventListener('click', () => {
-      const pop = $('emoji-pop'); pop.innerHTML = '';
-      MEMOJIS.forEach((emoji) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji;
+    let activeEmojiCategory = 'Smileys';
+    function renderChatEmojiPicker() {
+      const pop = $('emoji-pop'); if (!pop) return;
+      pop.innerHTML = '';
+      const search = document.createElement('input');
+      search.type = 'search'; search.placeholder = 'Search emojis…'; search.setAttribute('aria-label', 'Search emojis');
+      search.className = 'emoji-search';
+      const tabs = document.createElement('div'); tabs.className = 'emoji-tabs';
+      const grid = document.createElement('div'); grid.className = 'emoji-grid';
+      const addEmoji = (emoji) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji; b.title = emoji; b.setAttribute('aria-label', 'Insert ' + emoji);
         b.addEventListener('click', () => {
           const input = $('message-input'); const s = input.selectionStart, e = input.selectionEnd;
           input.value = input.value.slice(0, s) + emoji + input.value.slice(e);
           input.focus(); input.setSelectionRange(s + emoji.length, s + emoji.length); pop.classList.add('hidden');
         });
-        pop.appendChild(b);
+        grid.appendChild(b);
+      };
+      const render = () => {
+        grid.innerHTML = '';
+        const q = search.value.trim();
+        const emojis = q
+          ? Object.values(CHAT_EMOJI_CATEGORIES).flatMap(v => v.split(/\\s+/)).filter((v, i, a) => a.indexOf(v) === i && v.includes(q))
+          : (CHAT_EMOJI_CATEGORIES[activeEmojiCategory] || '').split(/\\s+/);
+        emojis.forEach(addEmoji);
+      };
+      Object.keys(CHAT_EMOJI_CATEGORIES).forEach(name => {
+        const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = 'emoji-tab' + (name === activeEmojiCategory ? ' active' : '');
+        tab.addEventListener('click', () => { activeEmojiCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tabs.appendChild(tab);
       });
+      search.addEventListener('input', render);
+      pop.append(search, tabs, grid); render();
+    }
+    $('emoji-toggle').addEventListener('click', () => {
+      const pop = $('emoji-pop'); const opening = pop.classList.contains('hidden');
+      if (opening) renderChatEmojiPicker();
       pop.classList.toggle('hidden');
+      if (opening) pop.querySelector('input')?.focus();
+    });
+
+    let activeStickerCategory = 'All';
+    function renderStickerPicker() {
+      const pop = $('sticker-pop'); if (!pop || !Array.isArray(window.CBK_STICKERS)) return;
+      const allStickers = [...window.CBK_STICKERS, ...(window.CBKCosmetics ? window.CBKCosmetics.ownedPackStickers() : [])];
+      if (activeStickerCategory !== 'All' && !allStickers.some(x => x.category === activeStickerCategory)) activeStickerCategory = 'All';
+      pop.innerHTML = '';
+      const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search CBK stickers…'; search.className = 'emoji-search'; search.setAttribute('aria-label', 'Search CBK stickers');
+      const tabs = document.createElement('div'); tabs.className = 'sticker-tabs';
+      const grid = document.createElement('div'); grid.className = 'sticker-grid';
+      const categories = ['All', ...new Set(allStickers.map(x => x.category))];
+      const render = () => {
+        grid.innerHTML = '';
+        const q = search.value.trim().toLowerCase();
+        allStickers.filter(x => (activeStickerCategory === 'All' || x.category === activeStickerCategory) && (!q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q))).forEach(sticker => {
+          const b = document.createElement('button'); b.type = 'button'; b.title = sticker.name; b.setAttribute('aria-label', 'Send sticker: ' + sticker.name);
+          const img = document.createElement('img'); img.src = sticker.src; img.alt = '';
+          const label = document.createElement('span'); label.textContent = sticker.name;
+          b.append(img, label);
+          b.addEventListener('click', async () => {
+            pop.classList.add('hidden');
+            await uploadAndSendSticker(sticker);
+          });
+          grid.appendChild(b);
+        });
+      };
+      categories.forEach(name => {
+        const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = name; tab.className = name === activeStickerCategory ? 'active' : '';
+        tab.addEventListener('click', () => { activeStickerCategory = name; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab)); search.value = ''; render(); });
+        tabs.appendChild(tab);
+      });
+      search.addEventListener('input', render);
+      pop.append(search, tabs, grid); render();
+    }
+    $('sticker-toggle').addEventListener('click', () => {
+      const pop = $('sticker-pop'); const opening = pop.classList.contains('hidden');
+      $('emoji-pop').classList.add('hidden');
+      if (opening) renderStickerPicker();
+      pop.classList.toggle('hidden');
+      if (opening) pop.querySelector('input')?.focus();
     });
 
     $('cancel-reply').addEventListener('click', clearReply);
@@ -2623,24 +2991,16 @@
       $('view-chat').classList.toggle('hidden', target !== 'chat');
       $('view-people').classList.toggle('hidden', target !== 'people');
       $('view-profile').classList.toggle('hidden', target !== 'profile');
+      $('view-shop').classList.toggle('hidden', target !== 'shop');
       $('view-chat').classList.toggle('active', target === 'chat');
       $('view-people').classList.toggle('active', target === 'people');
       $('view-profile').classList.toggle('active', target === 'profile');
+      $('view-shop').classList.toggle('active', target === 'shop');
       if (target === 'home') $('sidebar').classList.add('open');
       if (target === 'people') searchPeople('');
     }
 
     document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => changeView(b.dataset.view)));
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        stopTyping();
-      } else if (document.visibilityState === 'visible') {
-        unreadBgCount = 0;
-        document.title = 'Messages | ChatByKarnav';
-      }
-    });
-    window.addEventListener('pagehide', stopTyping);
 
     window.addEventListener('offline', () => $('offline-banner').classList.remove('hidden'));
     window.addEventListener('online', () => $('offline-banner').classList.add('hidden'));
@@ -2649,19 +3009,12 @@
     applyTheme();
     setAuthMode('signin');
 
-    // Restore the Appwrite session without allowing an older startup
-    // request to overwrite a newer sign-in or sign-up attempt.
     const bootAuthVersion = authStateVersion;
     awAccount.get()
       .then((session) => { if (bootAuthVersion === authStateVersion) return signedIn(session); })
       .catch((error) => {
-        if (bootAuthVersion !== authStateVersion) {
-          console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
-          return;
-        }
-        if (Number(error?.code) === 401) return signedIn(null);
-        console.warn('Could not restore the Appwrite session because of a network or service error:', error);
-        setStatus('auth-status', 'Could not check your session. Check your connection and reload.', true);
+        if (bootAuthVersion === authStateVersion) return signedIn(null);
+        console.debug('Ignored stale startup auth result after a newer auth action:', error?.message || error);
       });
 
     // === APPWRITE WEBRTC CALLS + CALL HISTORY LOGS ===
@@ -2884,7 +3237,6 @@
       function resetIdleTimer() { clearTimeout(idleTimer); if (!document.body.classList.contains('idle-blur-active')) idleTimer = setTimeout(triggerIdleBlur, 60000); }
       document.getElementById('idle-unlock-btn').addEventListener('click', () => { document.body.classList.remove('idle-blur-active'); lockOverlay.classList.add('hidden'); resetIdleTimer(); });
       ['mousemove', 'keydown', 'touchstart', 'scroll'].forEach((evt) => document.addEventListener(evt, resetIdleTimer, { passive: true }));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) triggerIdleBlur(); });
       resetIdleTimer();
 
       const fwdModal = document.createElement('div');
@@ -3150,254 +3502,231 @@
       }
     })();
 
-    // === BETA FEATURE PACK: presence, feature voting and What's New ===
-    const betaExtraStyle = document.createElement('style');
-    betaExtraStyle.textContent = '.beta-feature-card{border:1px solid var(--glass-border);background:var(--glass-subtle);border-radius:14px;padding:12px;margin:8px 0}.beta-feature-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.beta-feature-vote{white-space:nowrap}.beta-feature-vote[disabled]{opacity:.55;cursor:wait}.beta-news-list{padding-left:20px;line-height:1.65}.poll-card{min-width:min(260px,70vw)}.poll-card .poll-opt{width:100%;cursor:pointer}.poll-card .poll-opt.voted{border-color:var(--blue);background:rgba(10,132,255,.15)}';
-    betaExtraStyle.textContent += '.beta-exclusive-list{display:grid;gap:9px;margin:12px 0}.beta-exclusive-list>div{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-subtle)}.beta-exclusive-list span{font-size:12px;color:var(--muted)}.beta-focus-mode .sidebar{display:none!important}.beta-focus-mode .shell{grid-template-columns:minmax(0,1fr)!important}.beta-focus-mode .main{width:100%!important;max-width:none!important}.beta-focus-exit{position:fixed;right:18px;top:18px;z-index:10080;box-shadow:0 8px 24px rgba(0,0,0,.2)}.beta-read-aloud{font-size:14px}';
-    document.head.appendChild(betaExtraStyle);
+    // === CHATBYKARNAV FEATURE PACK (50+ CLIENT-SIDE IMPROVEMENTS) ===
+    (() => {
+      'use strict';
+      const input = $('message-input'), messages = $('messages'), threads = $('threads');
+      const key = 'cbk_feature_prefs_v1';
+      let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(key) || '{}'); } catch (_) {}
+      const savePrefs = () => { try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {} };
+      const toast = (s) => { if (typeof window.showToast === 'function') window.showToast(s); else { const t = $('toast'); if (t) { t.textContent = s; t.classList.remove('hidden'); } } };
 
-    const betaFeatureModal = document.createElement('div');
-    betaFeatureModal.id = 'beta-feature-vote-modal'; betaFeatureModal.className = 'modal-backdrop hidden'; betaFeatureModal.style.zIndex = '10070';
-    betaFeatureModal.innerHTML = '<div class="modal-card" style="width:min(100%,560px);max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0">Vote for Beta Features</h3><button type="button" id="beta-feature-vote-close" class="icon-btn" aria-label="Close">✕</button></div><p class="muted" style="font-size:13px">Choose the improvements you want us to prioritise. You can change or remove your vote any time.</p><div id="beta-feature-vote-status" class="auth-status" role="status"></div><div id="beta-feature-vote-list"></div></div>';
-    document.body.appendChild(betaFeatureModal);
-    const betaNewsModal = document.createElement('div');
-    betaNewsModal.id = 'beta-whats-new-modal'; betaNewsModal.className = 'modal-backdrop hidden'; betaNewsModal.style.zIndex = '10070';
-    betaNewsModal.innerHTML = '<div class="modal-card" style="width:min(100%,560px);max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0">✨ What’s New in Beta</h3><button type="button" id="beta-whats-new-close" class="icon-btn" aria-label="Close">✕</button></div><p class="muted" style="font-size:12px">Release notes · 30 November 2026</p><h4>Beta feature pack</h4><ul class="beta-news-list"><li>Message editing and deletion controls.</li><li>Emoji reactions and reaction counts.</li><li>Interactive chat polls and voting.</li><li>Voice notes up to 15 seconds.</li><li>Conversation search and chat discovery.</li><li>Typing indicators and online / last-seen presence.</li><li>Bug reporting and feature voting.</li><li>Beta Lab with 60 local experimental tools and four KNet Insights: conversation analytics, read receipts, member activity and poll results.</li><li>Read Aloud and Focus Mode remain beta-only tools.</li></ul><p class="muted" style="font-size:12px">These are features present in the beta build; individual features are still experimental and have not all been verified end to end.</p><h4>Latest checks</h4><ul class="beta-news-list"><li>Agree and Continue: confirmed working in the latest check.</li><li>Admin empty-input validation and Enter-key submission: confirmed working.</li></ul><h4>Known issues</h4><ul class="beta-news-list"><li>Create Account and Forgot Password are currently failing on both the main and beta sites.</li><li>The Memoji picker is not working.</li></ul><h4>Not released yet</h4><ul class="beta-news-list"><li>Parent verification and child password recovery.</li><li>Account-created confirmation emails and new sign-in security alerts.</li><li>The display-name editing fix.</li></ul><p class="muted" style="font-size:12px">The account and email improvements are prepared in a candidate backend but are not deployed or live-tested. We will update these notes after verification.</p></div>';
-    document.body.appendChild(betaNewsModal);
+      const actionsBar = document.querySelector('.main-actions');
+      const trigger = document.createElement('button');
+      trigger.type = 'button'; trigger.id = 'cbk-tools-btn'; trigger.className = 'icon-btn';
+      trigger.title = 'App tools and accessibility'; trigger.setAttribute('aria-label', 'Open app tools'); trigger.textContent = '⚙️';
+      actionsBar && actionsBar.appendChild(trigger);
 
-    const betaProgrammeCard = document.getElementById('profile-bug-report')?.closest('.form-card');
-    if (betaProgrammeCard && !document.getElementById('beta-extra-actions')) {
-      const extraCard = document.createElement('div'); extraCard.className = 'form-card'; extraCard.id = 'beta-extra-actions';
-      extraCard.innerHTML = '<h3 style="margin-top:0">🧪 Beta Lab — Experimental tools</h3><p class="muted">These tools are exclusive to the beta build and are not enabled on the regular website.</p><div class="beta-exclusive-list"><div><strong>🔊 Read aloud</strong><span>Listen to any text message using your browser voice.</span></div><div><strong>🎯 Focus mode</strong><span>Hide the conversation list and use a distraction-free chat view.</span></div><div><strong>🗳️ Feature voting</strong><span>Vote on what should be tested next.</span></div><div><strong>🧪 60 local Beta Lab tools</strong><span>Experimental messaging, productivity, privacy and appearance tools.</span></div><div><strong>📊 Four live KNet Insights</strong><span>Conversation analytics, read receipts, member activity and poll results.</span></div></div><div class="profile-actions"><button type="button" id="beta-lab-open-profile" class="btn primary">🧪 Open Beta Lab</button><button type="button" id="beta-focus-profile" class="btn secondary">🎯 Toggle Focus Mode</button><button type="button" id="beta-whats-new-open" class="btn secondary">✨ What’s New</button><button type="button" id="beta-feature-vote-open" class="btn primary">🗳️ Vote for Features</button></div>';
-      betaProgrammeCard.insertAdjacentElement('afterend', extraCard);
-    }
+      const panel = document.createElement('div');
+      panel.id = 'cbk-tools-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'ChatByKarnav tools');
+      panel.innerHTML = '<div id="cbk-tools-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2 style="margin:0 0 5px">ChatByKarnav tools</h2><div class="muted" style="font-size:12px">Personal settings and helpful actions saved on this device</div></div><button class="icon-btn" id="cbk-tools-close" type="button" aria-label="Close">✕</button></div><div class="cbk-tools-grid" id="cbk-tools-actions"></div><h3 style="font-size:14px">Accessibility and display</h3><div id="cbk-pref-list"></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:12px"><small id="cbk-draft-status" aria-live="polite">Draft saving is ready.</small><button class="btn secondary" id="cbk-clear-draft" type="button">Clear draft</button></div><p class="muted" style="font-size:11px">These tools do not change your account or Appwrite data.</p></div>';
+      document.body.appendChild(panel);
 
-    async function loadBetaFeatureVotes() {
-      const list = document.getElementById('beta-feature-vote-list');
-      const status = document.getElementById('beta-feature-vote-status');
-      if (!list) return;
-      list.innerHTML = ''; status.textContent = 'Loading feature ideas…';
-      try {
-        const result = await requestBetaApi({ action: 'feature.list' });
-        status.textContent = 'Tap Vote to support an idea. Tap again to remove your vote.';
-        (result.features || []).forEach(feature => {
-          const card = document.createElement('div'); card.className = 'beta-feature-card';
-          const head = document.createElement('div'); head.className = 'beta-feature-head';
-          const title = document.createElement('strong'); title.textContent = feature.title;
-          const count = document.createElement('span'); count.className = 'muted'; count.textContent = (feature.votes || 0) + ' votes';
-          head.append(title, count);
-          const desc = document.createElement('p'); desc.className = 'muted'; desc.style.cssText = 'font-size:12px;margin:6px 0 10px'; desc.textContent = feature.description;
-          const vote = document.createElement('button'); vote.type = 'button'; vote.className = 'btn ' + (feature.votedByMe ? 'secondary' : 'primary') + ' beta-feature-vote'; vote.textContent = feature.votedByMe ? '✓ Voted' : 'Vote';
-          vote.addEventListener('click', async () => {
-            vote.disabled = true;
-            try { await requestBetaApi({ action: 'feature.vote', featureId: feature.id }); await loadBetaFeatureVotes(); }
-            catch (error) { status.textContent = error.message || 'Could not save your vote.'; }
-            finally { vote.disabled = false; }
-          });
-          card.append(head, desc, vote); list.appendChild(card);
-        });
-      } catch (error) { status.textContent = error.message || 'Could not load feature votes.'; }
-    }
+      const close = () => { panel.classList.remove('open'); trigger.focus(); };
+      const open = () => { panel.classList.add('open'); $('cbk-tools-close').focus(); };
+      trigger.addEventListener('click', open);
+      $('cbk-tools-close').addEventListener('click', close);
+      panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
 
-    document.getElementById('beta-feature-vote-open')?.addEventListener('click', () => { betaFeatureModal.classList.remove('hidden'); loadBetaFeatureVotes(); });
-    function toggleBetaFocusMode() {
-      const enabled = !document.body.classList.contains('beta-focus-mode');
-      document.body.classList.toggle('beta-focus-mode', enabled);
-      let exit = document.getElementById('beta-focus-exit');
-      if (enabled && !exit) {
-        exit = document.createElement('button'); exit.id = 'beta-focus-exit'; exit.type = 'button'; exit.className = 'btn primary beta-focus-exit'; exit.textContent = 'Exit Focus Mode';
-        exit.addEventListener('click', toggleBetaFocusMode); document.body.appendChild(exit);
+      const scrollBottom = () => messages && messages.scrollTo({ top: messages.scrollHeight, behavior: 'smooth' });
+      const copyText = (s) => { if (!s) return; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(() => toast('Copied.')).catch(() => toast('Clipboard permission was blocked.')); else toast('Clipboard is unavailable.'); };
+      const getMessageText = () => Array.from(messages ? messages.querySelectorAll('.msg-row') : []).map((r) => (r.querySelector('.bubble') || r.querySelector('.bubble-wrap') || r).innerText.trim()).filter(Boolean);
+      const exportChat = () => { const a = getMessageText(); if (!a.length) return toast('No visible messages to export.'); const title = ($('title')?.textContent || 'Chat').replace(/[^\w -]/g, '').slice(0, 50) || 'Chat'; const blob = new Blob([title + '\nExported from ChatByKarnav\n\n' + a.join('\n\n')], { type: 'text/plain;charset=utf-8' }); const u = URL.createObjectURL(blob), link = document.createElement('a'); link.href = u; link.download = title.replace(/\s+/g, '-') + '.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); toast('Transcript exported.'); };
+      const copyLatest = () => { const a = getMessageText(); a.length ? copyText(a[a.length - 1]) : toast('No visible messages yet.'); };
+      const printChat = () => { const a = getMessageText(); if (!a.length) return toast('No visible messages to print.'); const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.'); const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); w.document.write('<!doctype html><meta charset="utf-8"><title>Chat transcript</title><style>body{font:14px/1.5 Arial;padding:24px}p{white-space:pre-wrap}</style><h1>' + esc($('title')?.textContent || 'Chat') + '</h1>' + a.map((x) => '<p>' + esc(x) + '</p>').join('')); w.document.close(); w.print(); };
+      const focus = (id) => () => $(id)?.focus();
+
+      const list = [
+        ['Focus message box', 'Focus the composer', focus('message-input')],
+        ['Find a conversation', 'Focus conversation search', focus('thread-search')],
+        ['Search this chat', 'Focus message search', focus('message-search')],
+        ['Jump to latest', 'Scroll to newest messages', scrollBottom],
+        ['Jump to oldest', 'Scroll to top of loaded messages', () => messages?.scrollTo({ top: 0, behavior: 'smooth' })],
+        ['Copy latest message', 'Copy last visible message', copyLatest],
+        ['Export this chat', 'Save visible messages as a text file', exportChat],
+        ['Print this chat', 'Print a simple transcript', printChat],
+        ['Copy chat title', 'Copy current conversation title', () => copyText($('title')?.textContent || '')],
+        ['Copy page link', 'Copy this page address', () => copyText(location.href)],
+        ['Clear chat search', 'Remove the message search filter', () => { const e = $('message-search'); if (e) { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); e.focus(); } }],
+        ['Clear conversation search', 'Remove conversation filter', () => { const e = $('thread-search'); if (e) { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); e.focus(); } }],
+        ['Open starred messages', 'Open your starred list', () => $('starred-btn')?.click()],
+        ['Open app guide', 'Show the built-in guide', () => $('help-tour-btn')?.click()],
+        ['Toggle theme', 'Switch light and dark mode', () => $('theme-toggle')?.click()],
+        ['Toggle focus mode', 'Hide or show the sidebar', () => toggleClass('focusMode', 'cbk-focus-mode')]
+      ];
+
+      const actions = $('cbk-tools-actions');
+      list.forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cbk-tool-action'; const strong = document.createElement('strong'), small = document.createElement('div'); strong.textContent = x[0]; small.className = 'muted'; small.style.fontSize = '11px'; small.textContent = x[1]; b.append(strong, small); b.addEventListener('click', () => { try { x[2](); } catch (_) { toast('That action is unavailable right now.'); } }); actions.appendChild(b); });
+
+      const settings = [
+        ['largeText', 'Larger message text', 'cbk-large-text'],
+        ['compact', 'Compact message spacing', 'cbk-compact'],
+        ['highContrast', 'Higher contrast', 'cbk-high-contrast'],
+        ['bigControls', 'Larger buttons', 'cbk-big-controls'],
+        ['noAvatars', 'Hide message avatars', 'cbk-no-avatars'],
+        ['wideMessages', 'Wider message bubbles', 'cbk-wide-messages'],
+        ['reducedMotion', 'Reduce animations', 'cbk-reduced-motion'],
+        ['spellcheck', 'Spellcheck in composer', null]
+      ];
+      const prefList = $('cbk-pref-list');
+      const applyPrefs = () => settings.forEach((x) => {
+        if (x[2]) document.body.classList.toggle(x[2], !!prefs[x[0]]);
+        if (x[0] === 'spellcheck' && input) input.spellcheck = prefs.spellcheck !== false;
+      });
+      settings.forEach((x) => {
+        const row = document.createElement('label'), span = document.createElement('span'), box = document.createElement('input');
+        row.className = 'cbk-pref-row'; span.textContent = x[1]; box.type = 'checkbox';
+        box.checked = x[0] === 'spellcheck' ? prefs.spellcheck !== false : !!prefs[x[0]];
+        box.addEventListener('change', () => { prefs[x[0]] = box.checked; savePrefs(); applyPrefs(); });
+        row.append(span, box); prefList.appendChild(row);
+      });
+
+      function toggleClass(k, c) { document.body.classList.toggle(c); prefs[k] = document.body.classList.contains(c); savePrefs(); }
+      applyPrefs();
+      if (prefs.focusMode) document.body.classList.add('cbk-focus-mode');
+
+      const draftStatus = $('cbk-draft-status');
+      const draftKey = () => 'cbk_draft_' + String(window.currentConversationId || active || $('title')?.textContent || 'home').slice(0, 80);
+      let draftTimer = 0;
+      const saveDraft = () => { if (!input) return; try { if (input.value) localStorage.setItem(draftKey(), input.value); else localStorage.removeItem(draftKey()); if (draftStatus) draftStatus.textContent = input.value ? 'Draft saved on this device.' : 'No unsent draft.'; } catch (_) { if (draftStatus) draftStatus.textContent = 'Draft could not be saved.'; } };
+      const restoreDraft = () => { if (!input) return; try { const d = localStorage.getItem(draftKey()); input.value = d || ''; resizeInput(); updateCounter(); if (draftStatus) draftStatus.textContent = d ? 'Unsent draft restored.' : 'No unsent draft.'; } catch (_) {} };
+      function resizeInput() { if (input) { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; } }
+      const counter = document.createElement('span'); counter.id = 'cbk-char-count'; counter.setAttribute('aria-live', 'polite'); input?.parentElement?.appendChild(counter);
+      function updateCounter() { if (counter && input) { counter.textContent = input.value.length + '/2000'; counter.style.color = input.value.length > 1900 ? '#ff453a' : ''; } }
+      window.cbkSyncDraftForThread = restoreDraft;
+      window.cbkClearDraftForThread = () => { try { localStorage.removeItem(draftKey()); } catch (_) {} resizeInput(); updateCounter(); if (draftStatus) draftStatus.textContent = 'No unsent draft.'; };
+
+      if (input) {
+        input.spellcheck = prefs.spellcheck !== false;
+        input.addEventListener('focus', restoreDraft);
+        input.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 250); resizeInput(); updateCounter(); });
+        restoreDraft(); resizeInput(); updateCounter();
       }
-      if (exit) exit.classList.toggle('hidden', !enabled);
-      showToast(enabled ? 'Focus Mode enabled.' : 'Focus Mode disabled.');
-    }
-    document.getElementById('beta-focus-profile')?.addEventListener('click', toggleBetaFocusMode);
-    const messageTools = document.querySelector('#view-chat .message-tools');
-    if (messageTools && !document.getElementById('beta-focus-chat')) {
-      const focusButton = document.createElement('button'); focusButton.id = 'beta-focus-chat'; focusButton.type = 'button'; focusButton.className = 'btn secondary'; focusButton.textContent = '🎯 Focus';
-      focusButton.addEventListener('click', toggleBetaFocusMode); messageTools.appendChild(focusButton);
-    }
-    document.getElementById('beta-feature-vote-close')?.addEventListener('click', () => betaFeatureModal.classList.add('hidden'));
-    betaFeatureModal.addEventListener('click', event => { if (event.target === betaFeatureModal) betaFeatureModal.classList.add('hidden'); });
-    document.getElementById('beta-whats-new-open')?.addEventListener('click', () => betaNewsModal.classList.remove('hidden'));
-    document.getElementById('beta-whats-new-close')?.addEventListener('click', () => betaNewsModal.classList.add('hidden'));
-    betaNewsModal.addEventListener('click', event => { if (event.target === betaNewsModal) betaNewsModal.classList.add('hidden'); });
+      $('cbk-clear-draft').addEventListener('click', () => { if (input) input.value = ''; window.cbkClearDraftForThread(); if (draftStatus) draftStatus.textContent = 'Draft cleared.'; });
 
-    async function publishBetaPresence() {
-      if (!user) return;
-      const data = { uid: user.$id, name: profile?.name || user.name || 'Member', avatar: profile?.avatar || '🙂', lastSeen: new Date().toISOString() };
-      try { await awDb.updateDocument(DB_ID, 'publicProfiles', user.$id, { lastSeen: data.lastSeen }); }
-      catch (_) { try { await upsertDoc(DB_ID, 'publicProfiles', user.$id, data); } catch (error) { console.debug('Presence update unavailable:', error?.message || error); } }
-    }
+      const send = () => { const b = $('send'); if (b && !b.disabled && input?.value.trim()) b.click(); };
+      function moveThread(delta) { const a = Array.from(threads ? threads.querySelectorAll('.thread') : []); if (!a.length) return; const i = a.findIndex((x) => x.classList.contains('selected')); a[Math.max(0, Math.min(a.length - 1, (i < 0 ? 0 : i) + delta))]?.focus(); }
 
-    async function refreshBetaPeerPresence() {
-      if (!user || !activePeer?.uid) return;
-      try {
-        const peer = await awDb.getDocument(DB_ID, 'publicProfiles', activePeer.uid);
-        const stamp = peer.lastSeen ? Date.parse(peer.lastSeen) : 0;
-        const subtitle = document.getElementById('subtitle');
-        if (!subtitle) return;
-        if (stamp && Date.now() - stamp < 65000) {
-          subtitle.textContent = 'Online now'; subtitle.classList.add('online');
-        } else if (stamp) {
-          const minutes = Math.max(1, Math.floor((Date.now() - stamp) / 60000));
-          subtitle.textContent = minutes < 60 ? 'Last seen ' + minutes + 'm ago' : 'Last seen ' + new Date(stamp).toLocaleString();
-          subtitle.classList.remove('online');
-        } else {
-          subtitle.textContent = 'Private conversation'; subtitle.classList.remove('online');
+      document.addEventListener('keydown', (e) => {
+        const mod = e.ctrlKey || e.metaKey;
+        if (e.key === 'Escape' && panel.classList.contains('open')) { close(); return; }
+        if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); $('thread-search')?.focus(); return; }
+        if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); $('message-search')?.focus(); return; }
+        if (mod && e.key === 'Enter') { e.preventDefault(); send(); return; }
+        if (mod && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); exportChat(); return; }
+        if (mod && e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); copyLatest(); return; }
+        if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); printChat(); return; }
+        if (mod && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); toggleClass('focusMode', 'cbk-focus-mode'); return; }
+        if (mod && e.shiftKey && e.key.toLowerCase() === 'd') { $('theme-toggle')?.click(); return; }
+        if (mod && e.shiftKey && e.key.toLowerCase() === 'm') { $('starred-btn')?.click(); return; }
+        if (e.key === '/' && !mod && document.activeElement !== input && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) { e.preventDefault(); input?.focus(); return; }
+        if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); moveThread(1); return; }
+        if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); moveThread(-1); return; }
+        if (mod && e.key === 'Home') { e.preventDefault(); messages?.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        if (mod && e.key === 'End') { e.preventDefault(); scrollBottom(); }
+      });
+
+      messages?.addEventListener('dblclick', (e) => { const row = e.target.closest('.msg-row'); if (row) copyText((row.querySelector('.bubble') || row.querySelector('.bubble-wrap') || row).innerText); });
+
+      const live = document.createElement('span'); live.className = 'muted'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite'); live.style.cssText = 'font-size:11px;padding:0 12px 4px'; messages?.parentElement?.insertBefore(live, messages);
+      const announce = () => { if (live && messages) live.textContent = messages.querySelectorAll('.msg-row').length + ' messages currently shown'; };
+      if (messages) { new MutationObserver(announce).observe(messages, { childList: true, subtree: true }); announce(); }
+
+      const net = () => {
+        if (document.visibilityState !== 'hidden') document.title = navigator.onLine ? 'ChatByKarnav | Chat, Connect & Explore' : 'Offline | ChatByKarnav';
+        toast(navigator.onLine ? 'You are back online.' : 'You are offline. Your draft stays saved on this device.');
+      };
+      window.addEventListener('offline', net);
+      window.addEventListener('online', net);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopTyping();
+        } else if (document.visibilityState === 'visible') {
+          unreadBgCount = 0;
+          document.title = navigator.onLine ? 'ChatByKarnav | Chat, Connect & Explore' : 'Offline | ChatByKarnav';
         }
-      } catch (_) { /* Presence is optional; chat stays usable if profile visibility is restricted. */ }
-    }
+      });
+      window.addEventListener('pagehide', () => { stopTyping(); saveDraft(); });
 
-    setInterval(() => { if (user) { publishBetaPresence(); refreshBetaPeerPresence(); } }, 25000);
-    window.addEventListener('focus', () => { publishBetaPresence(); refreshBetaPeerPresence(); });
-    window.addEventListener('pagehide', () => { publishBetaPresence(); });
-    publishBetaPresence();
+      document.querySelectorAll('input,textarea').forEach((e) => { if (!e.getAttribute('aria-label') && e.placeholder) e.setAttribute('aria-label', e.placeholder); });
 
-    // === BETA-ONLY READ-ONLY APPWRITE INSIGHTS ===
-    async function betaInsightLoadMessages() {
-      if (!user) throw new Error('Sign in to use live insights.');
-      const convId = active || 'global';
-      const result = await awDb.listDocuments(DB_ID, 'messages', [
-        Query.equal('convId', convId),
-        Query.orderDesc('$createdAt'),
-        Query.limit(100)
-      ]);
-      return (result.documents || []).filter(m =>
-        !(Array.isArray(m.deletedFor) && m.deletedFor.includes(user.$id)) &&
-        !blockedUsers.includes(m.sender)
-      );
-    }
-    async function betaInsightGetProfiles(ids) {
-      const unique = [...new Set((ids || []).filter(Boolean))].slice(0, 30);
-      return Promise.all(unique.map(async uid => {
-        try {
-          const p = await awDb.getDocument(DB_ID, 'publicProfiles', uid);
-          return { uid, name: p.name || 'Member', avatar: p.avatar || '🙂', lastSeen: p.lastSeen || '' };
-        } catch (_) {
-          return { uid, name: uid === user?.$id ? (profile.name || user.name || 'You') : 'Member', avatar: '🙂', lastSeen: '' };
-        }
-      }));
-    }
-    function betaInsightWhen(value) {
-      if (!value) return 'No activity recorded';
-      const stamp = Date.parse(value);
-      if (!Number.isFinite(stamp)) return 'Last active time unavailable';
-      const age = Math.max(0, Date.now() - stamp);
-      if (age < 65000) return 'Online now';
-      const mins = Math.floor(age / 60000);
-      if (mins < 60) return 'Last seen ' + Math.max(1, mins) + ' min ago';
-      if (mins < 1440) return 'Last seen ' + Math.floor(mins / 60) + ' hr ago';
-      return 'Last seen ' + new Date(stamp).toLocaleString();
-    }
-    async function betaInsightConversationContext(messages) {
-      let members = [];
-      let title = active === 'global' ? 'Community chat' : 'Conversation';
-      if (active !== 'global') {
-        try {
-          const conversation = await awDb.getDocument(DB_ID, 'conversations', active);
-          members = Array.isArray(conversation.members) ? conversation.members : [];
-          title = conversation.isGroup ? (conversation.name || 'Group chat') : (activePeer?.name || conversation.peerName || 'Private chat');
-        } catch (_) {}
-      } else {
-        members = [...new Set((messages || []).map(m => m.sender).filter(Boolean))];
-      }
-      if (user?.$id && !members.includes(user.$id)) members.push(user.$id);
-      return { members, title };
-    }
-    window.CBKBetaBackend = Object.freeze({
-      async analytics() {
-        const messages = await betaInsightLoadMessages();
-        const senders = [...new Set(messages.map(m => m.sender).filter(Boolean))];
-        const hours = {};
-        let reactions = 0, polls = 0, images = 0, videos = 0, files = 0, audio = 0;
-        for (const m of messages) {
-          const h = m.$createdAt ? new Date(m.$createdAt).getHours() : null;
-          if (h !== null && Number.isFinite(h)) hours[h] = (hours[h] || 0) + 1;
-          if (m.image) images++;
-          if (m.video) videos++;
-          if (m.fileUrl) files++;
-          if (m.audio) audio++;
-          if (typeof m.text === 'string' && m.text.startsWith('CBK_POLL_V1:')) polls++;
-          try {
-            const map = typeof m.reactions === 'string' ? JSON.parse(m.reactions || '{}') : (m.reactions || {});
-            reactions += Object.keys(map || {}).length;
-          } catch (_) {}
-        }
-        const busiest = Object.entries(hours).sort((a,b) => b[1]-a[1])[0];
-        const context = await betaInsightConversationContext(messages);
-        return {
-          title: context.title, loaded: messages.length,
-          metrics: [
-            ['Messages analysed', messages.length + (messages.length === 100 ? ' (latest 100)' : '')],
-            ['Participants', senders.length],
-            ['Emoji reactions', reactions],
-            ['Polls', polls],
-            ['Photos', images], ['Videos', videos], ['Files', files], ['Voice notes', audio],
-            ['Busiest hour', busiest ? String(busiest[0]).padStart(2,'0') + ':00 (' + busiest[1] + ' messages)' : 'Not enough timestamp data']
-          ]
-        };
-      },
-      async receipts() {
-        if (active === 'global') throw new Error('Receipt details are available in private and group chats, where the recipient list is known.');
-        const messages = await betaInsightLoadMessages();
-        const context = await betaInsightConversationContext(messages);
-        const profiles = await betaInsightGetProfiles(context.members);
-        const names = Object.fromEntries(profiles.map(p => [p.uid, p.name]));
-        const items = messages.filter(m => m.sender === user.$id).slice(0, 20).map(m => {
-          const recipients = context.members.filter(uid => uid !== user.$id);
-          const delivered = Array.isArray(m.deliveredTo) ? m.deliveredTo : [];
-          const read = Array.isArray(m.readBy) ? m.readBy : [];
-          return {
-            message: (m.text || (m.image ? '📷 Photo' : m.video ? '🎥 Video' : m.audio ? '🎤 Voice note' : m.fileUrl ? '📎 File' : 'Message')).slice(0, 120),
-            when: m.$createdAt ? new Date(m.$createdAt).toLocaleString() : '',
-            delivered: recipients.filter(uid => delivered.includes(uid)).map(uid => names[uid] || 'Member'),
-            read: recipients.filter(uid => read.includes(uid)).map(uid => names[uid] || 'Member'),
-            total: recipients.length
-          };
-        });
-        return { title: context.title, items };
-      },
-      async activity() {
-        const messages = await betaInsightLoadMessages();
-        const context = await betaInsightConversationContext(messages);
-        const profiles = await betaInsightGetProfiles(context.members);
-        return {
-          title: context.title,
-          members: profiles.map(p => ({ name: p.uid === user.$id ? (p.name + ' (you)') : p.name, avatar: p.avatar, status: betaInsightWhen(p.lastSeen), online: !!p.lastSeen && Date.now() - Date.parse(p.lastSeen) < 65000 }))
-            .sort((a,b) => Number(b.online)-Number(a.online) || a.name.localeCompare(b.name))
-        };
-      },
-      async polls() {
-        const messages = await betaInsightLoadMessages();
-        const context = await betaInsightConversationContext(messages);
-        const polls = [];
-        for (const m of messages) {
-          if (typeof m.text !== 'string' || !m.text.startsWith('CBK_POLL_V1:')) continue;
-          try {
-            const poll = JSON.parse(m.text.slice('CBK_POLL_V1:'.length));
-            if (!poll || typeof poll.question !== 'string' || !Array.isArray(poll.options)) continue;
-            const votes = poll.votes && typeof poll.votes === 'object' ? poll.votes : {};
-            const total = Object.keys(votes).length;
-            polls.push({
-              question: poll.question, total,
-              options: poll.options.slice(0,6).map((option,index) => {
-                const count = Object.values(votes).filter(v => Number(v) === index).length;
-                return { option: String(option), count, percent: total ? Math.round(count*100/total) : 0 };
-              })
-            });
-          } catch (_) {}
-        }
-        return { title: context.title, polls: polls.slice(0, 20) };
-      }
-    });
-    // === END BETA-ONLY READ-ONLY APPWRITE INSIGHTS ===
+      const addAction = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cbk-tool-action'; b.textContent = title; b.addEventListener('click', fn); actions.appendChild(b); };
+      addAction('Insert current time', () => { if (input) { input.setRangeText(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), input.selectionStart, input.selectionEnd, 'end'); input.focus(); saveDraft(); updateCounter(); } });
+      addAction('Add a friendly wave 👋', () => { if (input) { input.setRangeText('👋', input.selectionStart, input.selectionEnd, 'end'); input.focus(); saveDraft(); updateCounter(); } });
+      addAction('Clear message box', () => { if (input) { input.value = ''; window.cbkClearDraftForThread(); input.focus(); } });
+      addAction('Select message text', () => { input?.focus(); input?.select(); });
+      addAction('Keyboard shortcuts', () => toast('Ctrl/⌘+K conversations • Ctrl/⌘+F search • Ctrl/⌘+Enter send • Ctrl/⌘+Shift+E export • / compose'));
+      addAction('Reset display settings', () => { settings.forEach((x) => { prefs[x[0]] = x[0] === 'spellcheck'; }); prefs.focusMode = false; savePrefs(); applyPrefs(); document.body.classList.remove('cbk-focus-mode'); prefList.querySelectorAll('input').forEach((x, idx) => { x.checked = settings[idx][0] === 'spellcheck'; }); toast('Display settings reset.'); });
+      addAction('Check connection', () => toast(navigator.onLine ? 'Your device is online.' : 'You are offline.'));
+      addAction('Open appearance settings', () => $('appearance-modal')?.classList.remove('hidden'));
+      addAction('Copy conversation title', () => copyText($('title')?.textContent || ''));
+      addAction('Jump to newest message', scrollBottom);
 
-    // === END BETA FEATURE PACK ===
+      window.ChatByKarnavFeatures = { version: 1, featureCount: 50, saveDraft, exportChat, copyLatest, openPanel: open };
+      console.info('ChatByKarnav Feature Pack loaded: 50+ local improvements');
+    })();
   </script>
-  <script src="/beta/beta-lab.js" defer></script>
 
+  <footer class="cbk-site-footer" aria-label="ChatByKarnav site footer" style="margin:24px auto 0;padding:32px 22px 20px;width:min(100%,1500px);border-top:1px solid var(--line);background:var(--glass-subtle);color:var(--muted);">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;max-width:1180px;margin:0 auto 24px;">
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">ChatByKarnav</strong>
+        <a href="/" style="display:block;margin:7px 0;color:var(--blue);">Home</a>
+        <a href="/about.html" style="display:block;margin:7px 0;color:var(--blue);">About us</a>
+        <a href="/beta/" style="display:block;margin:7px 0;color:var(--blue);">Beta Lab</a>
+        <a href="/admin/" style="display:block;margin:7px 0;color:var(--blue);">Admin Portal</a>
+        <a href="/avatar-studio/" style="display:block;margin:7px 0;color:var(--blue);">Avatar Studio</a>
+      </section>
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">Help &amp; safety</strong>
+        <a href="/support.html" style="display:block;margin:7px 0;color:var(--blue);">Support &amp; Contact</a>
+        <a href="/community-guidelines.html" style="display:block;margin:7px 0;color:var(--blue);">Community Guidelines</a>
+        <a href="/child-safety.html" style="display:block;margin:7px 0;color:var(--blue);">Child Safety</a>
+        <a href="/report-abuse.html" style="display:block;margin:7px 0;color:var(--blue);">Report Abuse</a>
+      </section>
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">Policies</strong>
+        <a href="/privacy.html" style="display:block;margin:7px 0;color:var(--blue);">Privacy Policy</a>
+        <a href="/terms.html" style="display:block;margin:7px 0;color:var(--blue);">Terms of Service</a>
+        <a href="/account-deletion.html" style="display:block;margin:7px 0;color:var(--blue);">Account &amp; Data Deletion</a>
+        <a href="/accessibility.html" style="display:block;margin:7px 0;color:var(--blue);">Accessibility</a>
+      </section>
+      <section>
+        <strong style="display:block;color:var(--text);margin-bottom:10px;">Legal &amp; information</strong>
+        <a href="/copyright.html" style="display:block;margin:7px 0;color:var(--blue);">Copyright Notice</a>
+      </section>
+    </div>
+    <div style="max-width:1180px;margin:0 auto;padding-top:16px;border-top:1px solid var(--line);font-size:12px;line-height:1.6;text-align:center;">
+      <p style="margin:0 0 6px;color:var(--text);">© 2026 ChatByKarnav. All rights reserved.</p>
+      <p style="margin:0;">ChatByKarnav is an independently operated project. Brand names, original artwork and other materials are protected to the extent permitted by applicable law.</p>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  const applyStudioAvatar = () => {
+    let avatar = "";
+    try { avatar = localStorage.getItem("cbk_avatar_studio_draft") || ""; } catch (_) {}
+    if (!avatar || !avatar.startsWith("data:image/")) return;
+    const field = document.getElementById("profile-memoji");
+    if (!field) return;
+    field.value = avatar;
+    const status = document.getElementById("profile-status");
+    if (status) status.textContent = "Avatar Studio design loaded. Select Save profile to publish it.";
+    const self = document.getElementById("self-avatar");
+    if (self) { const img = document.createElement("img"); img.className = "avatar-image"; img.alt = "Profile avatar preview"; img.src = avatar; self.replaceChildren(img); }
+  };
+  window.addEventListener("storage", event => { if (event.key === "cbk_avatar_studio_draft") applyStudioAvatar(); });
+  window.addEventListener("focus", applyStudioAvatar);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyStudioAvatar(); });
+})();
+</script>
+  <script src="/beta/beta-lab.js" defer></script>
   <script src="/push-client.js" defer></script>
+  <script src="/gem-store-catalog.js" defer></script>
+  <script src="/gems-cosmetics.js" defer></script>
+  <script src="/gems-ui.js" defer></script>
   <script src="/ai/cbk-ai-widget.js" defer></script>
 </body>
 </html>
+
