@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const MAIN_URL = process.env.CBK_BASE_URL || 'https://chatbykarnav.github.io/';
 
@@ -87,15 +89,15 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
   });
 
-  test('admin portal keeps its admin session across reloads without exposing credentials', async ({ page }) => {
-    await page.goto(new URL('/admin/', MAIN_URL).toString(), { waitUntil: 'domcontentloaded' });
-    const source = await page.locator('script').allTextContents();
-    const inline = source.join('\\n');
-    expect(inline).toContain('cbk_admin_session_v1');
-    expect(inline).toContain('localStorage.getItem(ADMIN_SESSION_KEY)');
-    expect(inline).toContain('localStorage.removeItem(ADMIN_SESSION_KEY)');
-    expect(inline).toContain('restoreAdminSession');
-    expect(inline).not.toContain('localStorage.setItem(ADMIN_SESSION_KEY,$(\'admin-password\').value)');
+  test('admin portal persists its signed session token without storing credentials', async () => {
+    // Inspect the checked-out PR source, not the currently deployed GitHub Pages site.
+    const source = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'), 'utf8');
+    expect(source).toContain("const ADMIN_SESSION_KEY='cbk_admin_session_v1'");
+    expect(source).toContain('localStorage.setItem(ADMIN_SESSION_KEY,adminSession)');
+    expect(source).toContain('localStorage.getItem(ADMIN_SESSION_KEY)');
+    expect(source).toContain('localStorage.removeItem(ADMIN_SESSION_KEY)');
+    expect(source).toContain('restoreAdminSession');
+    expect(source).not.toContain("localStorage.setItem(ADMIN_SESSION_KEY,$('admin-password').value)");
   });
 
   test('main entry page fits a small mobile viewport without horizontal overflow', async ({ page }) => {
