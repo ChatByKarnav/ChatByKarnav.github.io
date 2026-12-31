@@ -1895,6 +1895,35 @@
       }
     }
 
+    async function uploadAndSendSticker(sticker) {
+      if (!sticker || typeof sticker.src !== 'string' || !sticker.src.startsWith('data:image/svg+xml,')) {
+        showToast('This sticker could not be loaded. Please try another one.', true);
+        return;
+      }
+      showToast('Preparing sticker…');
+      try {
+        const response = await fetch(sticker.src);
+        if (!response.ok) throw new Error('Could not read sticker artwork.');
+        const svgBlob = await response.blob();
+        const bitmap = await createImageBitmap(svgBlob);
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width || 320;
+        canvas.height = bitmap.height || 320;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Could not prepare sticker image.');
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close?.();
+        const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!pngBlob) throw new Error('Could not convert sticker to PNG.');
+        const safeName = String(sticker.name || 'sticker').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sticker';
+        const file = new File([pngBlob], `cbk-sticker-${safeName}.png`, { type: 'image/png' });
+        await uploadAndSendFile(file);
+      } catch (err) {
+        console.error('Sticker preparation error:', err);
+        showToast("Couldn't prepare this sticker. Please try again.", true);
+      }
+    }
+
     async function openPrivate(peer) {
       if (!user || !peer?.uid) return;
       try {
@@ -2920,7 +2949,7 @@
           b.append(img, label);
           b.addEventListener('click', async () => {
             pop.classList.add('hidden');
-            await sendMessage({ image: sticker.src });
+            await uploadAndSendSticker(sticker);
           });
           grid.appendChild(b);
         });
