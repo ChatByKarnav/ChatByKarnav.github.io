@@ -1,1 +1,11 @@
-{"name":"cbk-server-ops-checks","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs"}}
+{
+  "name": "cbk-server-ops-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "node-appwrite": "^20.0.0"
+  }
+}
