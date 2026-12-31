@@ -87,6 +87,17 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
   });
 
+  test('admin portal keeps its admin session across reloads without exposing credentials', async ({ page }) => {
+    await page.goto(new URL('/admin/', MAIN_URL).toString(), { waitUntil: 'domcontentloaded' });
+    const source = await page.locator('script').allTextContents();
+    const inline = source.join('\\n');
+    expect(inline).toContain('cbk_admin_session_v1');
+    expect(inline).toContain('localStorage.getItem(ADMIN_SESSION_KEY)');
+    expect(inline).toContain('localStorage.removeItem(ADMIN_SESSION_KEY)');
+    expect(inline).toContain('restoreAdminSession');
+    expect(inline).not.toContain('localStorage.setItem(ADMIN_SESSION_KEY,$(\'admin-password\').value)');
+  });
+
   test('main entry page fits a small mobile viewport without horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
