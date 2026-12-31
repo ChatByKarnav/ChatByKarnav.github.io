@@ -7,7 +7,7 @@ A standalone, installable game experience in the BYKarnav ecosystem. It is serve
 - A catalog of 100 game entries across arcade/action, puzzle/logic, board/strategy, word/educational, creative/building, and local multiplayer party categories.
 - Shared JavaScript game engines, category filtering, search, favourites, high scores, local XP, and a persisted light/dark theme.
 - A PWA manifest and service worker that precaches the app shell and does not return HTML as a substitute for missing JavaScript/CSS assets.
-- Appwrite adapter placeholders in local-only mode. No Appwrite SDK initialization, network requests, database operations, or authentication integration are enabled.
+- Appwrite Auth sign-in for existing ChatByKarnav accounts, including the CBK child-username convention. Game progress remains local to the browser; no game database or new Appwrite resources are created.
 
 ## Run locally
 
