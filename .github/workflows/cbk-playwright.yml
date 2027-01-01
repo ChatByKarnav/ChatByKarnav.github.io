@@ -6,6 +6,8 @@ on:
       - 'index.html'
       - 'admin/**'
       - 'beta/**'
+      - 'pass/**'
+      - 'play/**'
       - 'tests/**'
       - 'playwright.config.js'
       - 'package.json'
