@@ -52,8 +52,13 @@ const fail = (res, message, status = 400) => res.json({ ok: false, error: messag
 
 // Deterministic first-pass safety checks. Message text remains inside Appwrite.
 function normalizeForModeration(value) {
+  const confusables = {
+    'а':'a','е':'e','о':'o','р':'p','с':'c','х':'x','у':'y','і':'i','ј':'j','ѕ':'s','ӏ':'l',
+    'α':'a','β':'b','ε':'e','ι':'i','κ':'k','ο':'o','ρ':'p','τ':'t','υ':'u','χ':'x'
+  };
   return String(value || '').normalize('NFKC').toLowerCase()
-    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+    .replace(/[аеорсхуіјѕӏαβεικορτυχ]/g, ch => confusables[ch] || ch)
     .replace(/[0@]/g, c => c === '0' ? 'o' : 'a')
     .replace(/[1!|]/g, 'i').replace(/[3]/g, 'e')
     .replace(/[4]/g, 'a').replace(/[5$]/g, 's')
@@ -81,11 +86,27 @@ function moderateMessageText(value) {
     /\byou deserve to be hurt\b/, /\byou are stupid\b/, /\byou are an idiot\b/,
     /\byou are ugly\b/, /\byou are pathetic\b/, /\bi will bully you\b/
   ];
+  const blockedSexualSolicitation = [
+    /\bsend (?:me )?(?:nudes|naked pictures?|explicit pictures?)\b/,
+    /\bshow me your (?:body|private parts)\b/,
+    /\b(?:send|share) (?:me )?(?:a )?(?:sexual|explicit) (?:photo|picture|video)\b/
+  ];
+  const flaggedGrooming = [
+    /\bdon t tell (?:your )?(?:parents|mum|mom|dad|guardian|anyone)\b/,
+    /\bkeep (?:this|our chat|it) (?:a )?secret\b/,
+    /\bour little secret\b/,
+    /\bmeet me (?:alone|in private|without anyone)\b/,
+    /\bwhere do you live\b/, /\bwhat school do you go to\b/,
+    /\bsend me your (?:address|phone number|location)\b/,
+    /\bcan you send me (?:a )?(?:picture|photo|video) of yourself\b/
+  ];
   const flaggedPhrases = [
     /\byou always ruin everything\b/, /\beveryone would be better without you\b/,
     /\bno one wants you here\b/, /\byou do not belong here\b/
   ];
   if (blockedPhrases.some(pattern => pattern.test(text))) return { decision: 'block', category: 'bullying' };
+  if (blockedSexualSolicitation.some(pattern => pattern.test(text))) return { decision: 'block', category: 'sexual_safety' };
+  if (flaggedGrooming.some(pattern => pattern.test(text))) return { decision: 'flag', category: 'grooming' };
   if (flaggedPhrases.some(pattern => pattern.test(text))) return { decision: 'flag', category: 'bullying' };
   return { decision: 'allow', category: '' };
 }
@@ -382,3 +403,5 @@ export default async ({ req, res, log, error }) => {
     return fail(res, status >= 500 ? 'Messaging service error.' : message, status);
   }
 };
+
+export { normalizeForModeration, moderateMessageText };
