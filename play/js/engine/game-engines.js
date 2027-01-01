@@ -26,6 +26,8 @@ export function mountGame(container, game, onScore) {
 
   const e = game.engine;
   const cfg = game.config || {};
+  if (['DODGE', 'CATCH', 'PONG', 'BREAKOUT'].includes(e)) instr.textContent += ' Use ←/→ or A/D to move.';
+  else if (e === 'SNAKE') instr.textContent += ' Use the arrow keys or W/A/S/D to steer.';
 
   // --- CANVAS HELPER ---
   function makeCanvas(w = 420, h = 320) {
@@ -55,8 +57,8 @@ export function mountGame(container, game, onScore) {
     let raf;
     function loop() {
       if (!alive) return;
-      if (keys.ArrowLeft || keys.a) px = Math.max(0, px - 6);
-      if (keys.ArrowRight || keys.d) px = Math.min(c.width - pw, px + 6);
+      if (keys.arrowleft || keys.a) px = Math.max(0, px - 6);
+      if (keys.arrowright || keys.d) px = Math.min(c.width - pw, px + 6);
       if (Math.random() < (cfg.spawnRate || 0.04)) items.push({ x: Math.random() * (c.width - 18), y: -16, s: (cfg.speed || 4) + Math.random() * 1.5 });
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.fillStyle = '#a855f7';
