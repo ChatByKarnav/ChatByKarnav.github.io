@@ -1,13 +1,23 @@
 import { saveScore } from '../appwrite/game-data-adapter.js';
+import { awardGameXp } from '../appwrite/xp-adapter.js';
 
 export function mountGame(container, game, onScore) {
   let cleanup = () => {};
   let finished = false;
-  const finish = (score) => {
+  const finish = async (score) => {
     if (finished) return;
     finished = true;
     const p = saveScore(game.id, score);
-    if (onScore) onScore(score, p);
+    try {
+      const reward = await awardGameXp(game.id, score);
+      if (onScore) onScore(score, { ...p, ...reward });
+      if (reward.alreadyClaimed) hud.textContent += ' · Daily XP already claimed';
+      else if (reward.earned) hud.textContent += ` · +${reward.earned} XP`;
+    } catch (error) {
+      if (onScore) onScore(score, p);
+      hud.textContent += ' · XP could not sync';
+      console.warn('PBK XP reward failed:', error);
+    }
   };
 
   container.innerHTML = '';
