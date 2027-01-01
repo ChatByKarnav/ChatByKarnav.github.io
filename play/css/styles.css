@@ -147,6 +147,8 @@ canvas#gameCanvas {
 .ecosystem-switcher > summary:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 4px; }
 .ecosystem-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 210px; padding: 7px; display: grid; gap: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.3); z-index: 1000; }
 .ecosystem-menu a { display: block; padding: 10px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .85rem; }
+.ecosystem-menu a.pass-ecosystem-link{background:linear-gradient(100deg,rgba(124,58,237,.24),rgba(168,85,247,.13));border:1px solid rgba(168,85,247,.6);color:#c4a3ff;font-weight:850;box-shadow:0 0 16px rgba(124,58,237,.16)}
+.ecosystem-menu a.pass-ecosystem-link::after{content:"  ✦"}
 .ecosystem-menu a:hover, .ecosystem-menu a:focus-visible { background: var(--surface-2); outline: none; }
 
 .xp-shop-backdrop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:14px;background:rgba(4,3,12,.82);backdrop-filter:blur(7px)}
