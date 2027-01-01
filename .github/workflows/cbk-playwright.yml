@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'pass/**'
       - 'admin/**'
       - 'beta/**'
       - 'tests/**'
