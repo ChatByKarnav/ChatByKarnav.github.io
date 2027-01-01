@@ -206,6 +206,39 @@ async function saveAdminChallenge(tables, uid, data, existing) {
   if (existing) return tables.updateRow({ databaseId: DATABASE_ID, tableId: 'adminAuth', rowId: existing.$id, data });
   return tables.createRow({ databaseId: DATABASE_ID, tableId: 'adminAuth', rowId: ID.unique(), data: { uid, ...data } });
 }
+async function enforceDurableRateLimit(tables, req, action, { limit, windowMs, identity = '' }) {
+  const forwarded = req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown';
+  const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded).split(',')[0].trim().slice(0, 100) || 'unknown';
+  const bucketInput = identity ? `${action}:user:${identity}` : `${action}:ip:${ip}`;
+  const bucket = createHmac('sha256', recoveryKey()).update(bucketInput).digest('hex');
+  const now = Date.now();
+  const cutoff = new Date(now - windowMs).toISOString();
+  const recent = await tables.listRows({
+    databaseId: DATABASE_ID, tableId: 'securityRateLimits',
+    queries: [Query.equal('bucket', [bucket]), Query.equal('action', [action]), Query.greaterThanEqual('createdAt', [cutoff]), Query.limit(limit + 1)]
+  });
+  if ((recent.rows || []).length >= limit) return false;
+  await tables.createRow({
+    databaseId: DATABASE_ID, tableId: 'securityRateLimits', rowId: ID.unique(),
+    data: { bucket, action, createdAt: new Date(now).toISOString() }
+  });
+  // Gradually prune expired events so the private ledger remains bounded during normal use.
+  const expired = await tables.listRows({
+    databaseId: DATABASE_ID, tableId: 'securityRateLimits',
+    queries: [Query.lessThan('createdAt', [new Date(now - 24 * 60 * 60 * 1000).toISOString()]), Query.limit(20)]
+  });
+  for (const row of expired.rows || []) {
+    await tables.deleteRow({ databaseId: DATABASE_ID, tableId: 'securityRateLimits', rowId: row.$id }).catch(() => {});
+  }
+  return true;
+}
+function callRowPermissions(caller, receiver) {
+  return [...new Set([caller, receiver])].map(uid => `read("user:${uid}")`);
+}
+function callLogPermissions(caller, receiver) {
+  return [...new Set([caller, receiver])].map(uid => `read("user:${uid}")`);
+}
+
 async function appendAdminAudit(tables, actorUid, targetUid, action) {
   await tables.createRow({ databaseId: DATABASE_ID, tableId: 'adminAudit', rowId: ID.unique(), data: { actorUid, targetUid, action, createdAt: new Date().toISOString() } });
 }
@@ -644,6 +677,9 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (action === 'child.create') {
+      if (!await enforceDurableRateLimit(tables, req, 'child.create', { limit: 4, windowMs: 60 * 60 * 1000 })) {
+        return json(res, 429, { ok: false, error: 'Too many child account registration attempts. Please try again later.' });
+      }
       // childAccounts is the authoritative server-only registry linking each child Auth user to its guardian contact.
       const username = cleanText(body.username, 20);
       const normalizedUsername = username.toLowerCase();
@@ -728,6 +764,9 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (action === 'child.parent.resend') {
+      if (!await enforceDurableRateLimit(tables, req, 'child.parent.resend', { limit: 3, windowMs: 60 * 60 * 1000, identity: currentUser.$id })) {
+        return json(res, 429, { ok: false, error: 'Too many verification email requests. Please try again later.' });
+      }
       const registered = await tables.listRows({ databaseId: DATABASE_ID, tableId: 'childAccounts', queries: [Query.equal('uid', [currentUser.$id]), Query.limit(1)] });
       const row = registered.rows?.[0];
       if (!row) return json(res, 403, { ok: false, error: 'This child account is not registered.' });
@@ -745,6 +784,9 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (action === 'child.recovery.request') {
+      if (!await enforceDurableRateLimit(tables, req, 'child.recovery.request', { limit: 5, windowMs: 15 * 60 * 1000 })) {
+        return json(res, 200, { ok: true, message: 'If the account is eligible, recovery instructions will be sent to its registered parent or guardian email.' });
+      }
       const username = cleanText(body.username, 20).toLowerCase();
       if (!/^[a-z0-9._]{3,20}$/.test(username)) return json(res, 200, { ok: true, message: 'If the account is eligible, recovery instructions will be sent to its registered parent or guardian email.' });
       const found = await tables.listRows({ databaseId: DATABASE_ID, tableId: 'childAccounts', queries: [Query.equal('normalizedUsername', [username]), Query.limit(1)] });
@@ -764,6 +806,9 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (action === 'child.recovery.complete') {
+      if (!await enforceDurableRateLimit(tables, req, 'child.recovery.complete', { limit: 10, windowMs: 15 * 60 * 1000 })) {
+        return json(res, 429, { ok: false, error: 'Too many recovery attempts. Request a new code later.' });
+      }
       const username = cleanText(body.username, 20).toLowerCase();
       const code = cleanText(body.code, 6);
       const password = typeof body.password === 'string' ? body.password : '';
@@ -985,6 +1030,94 @@ export default async ({ req, res, log, error }) => {
       const adminNotifyUid = process.env.ADMIN_NOTIFY_USER_ID || '';
       if (adminNotifyUid) await notify(adminNotifyUid, 'New beta application', `${displayName} submitted a ChatByKarnav beta application.`);
       return json(res, 200, { ok: true, status: row.status, message: 'Application submitted. An administrator will review it.' });
+    }
+
+    if (action === 'status.post') {
+      const caption = cleanText(body.caption, 500);
+      if (!caption) return json(res, 400, { ok: false, error: 'Write a status before posting.' });
+      if (!await enforceDurableRateLimit(tables, req, 'status.post', { limit: 8, windowMs: 60 * 60 * 1000, identity: currentUser.$id })) {
+        return json(res, 429, { ok: false, error: 'You have posted several statuses recently. Please wait before posting again.' });
+      }
+      const screen = await requestGroqProfileScreen({ name: currentUser.name || 'Member', bio: caption, avatar: '' }).catch(() => null);
+      if (!screen || !screen.safe || screen.confidence < 0.9) {
+        return json(res, 422, { ok: false, error: 'This status could not pass the safety check. Please edit it and try again.' });
+      }
+      const rowId = currentUser.$id;
+      const existing = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'statuses', rowId }).catch(e => Number(e?.code) === 404 ? null : Promise.reject(e));
+      const data = { uid: currentUser.$id, name: cleanText(currentUser.name || 'Member', 100), mediaUrl: '', caption };
+      const permissions = ['read("users")', `update("user:${currentUser.$id}")`, `delete("user:${currentUser.$id}")`];
+      const row = existing
+        ? await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'statuses', rowId, data })
+        : await tables.createRow({ databaseId: DATABASE_ID, tableId: 'statuses', rowId, data, permissions });
+      return json(res, 200, { ok: true, status: { id: row.$id, caption: row.caption } });
+    }
+
+    if (action === 'call.start') {
+      const conversationId = cleanText(body.conversationId, 50);
+      const receiver = cleanText(body.receiver, 36);
+      const offer = typeof body.offer === 'string' ? body.offer : '';
+      const withVideo = body.withVideo === true;
+      if (!conversationId || !receiver || receiver === currentUser.$id || offer.length < 20 || offer.length > 30000) {
+        return json(res, 400, { ok: false, error: 'The call request is invalid.' });
+      }
+      const conversation = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'conversations', rowId: conversationId }).catch(() => null);
+      if (!conversation || conversation.isGroup === true || !Array.isArray(conversation.members) ||
+          !conversation.members.includes(currentUser.$id) || !conversation.members.includes(receiver)) {
+        return json(res, 403, { ok: false, error: 'Calls are only allowed between members of the selected one-to-one conversation.' });
+      }
+      if (!await enforceDurableRateLimit(tables, req, 'call.start', { limit: 8, windowMs: 60 * 60 * 1000, identity: currentUser.$id })) {
+        return json(res, 429, { ok: false, error: 'You have started several calls recently. Please wait before trying again.' });
+      }
+      const parsedOffer = (() => { try { return JSON.parse(offer); } catch { return null; } })();
+      if (!parsedOffer || typeof parsedOffer.sdp !== 'string' || parsedOffer.sdp.length > 25000 ||
+          !['offer'].includes(parsedOffer.type) || typeof parsedOffer.callerName !== 'string') {
+        return json(res, 400, { ok: false, error: 'The call offer is invalid.' });
+      }
+      parsedOffer.callerName = cleanText(currentUser.name || 'Member', 100);
+      parsedOffer.withVideo = withVideo;
+      const call = await tables.createRow({
+        databaseId: DATABASE_ID, tableId: 'calls', rowId: ID.unique(),
+        data: { caller: currentUser.$id, receiver, offer: JSON.stringify(parsedOffer), answer: '', status: 'ringing' },
+        permissions: callRowPermissions(currentUser.$id, receiver)
+      });
+      const logRow = await tables.createRow({
+        databaseId: DATABASE_ID, tableId: 'call_logs', rowId: ID.unique(),
+        data: { caller: currentUser.$id, callerName: cleanText(currentUser.name || 'Member', 100), receiver, receiverName: cleanText(body.receiverName || 'Peer', 100), participants: [currentUser.$id, receiver], type: withVideo ? 'video' : 'voice', status: 'missed', chatId: conversationId },
+        permissions: callLogPermissions(currentUser.$id, receiver)
+      }).catch(() => null);
+      return json(res, 200, { ok: true, callId: call.$id, logId: logRow?.$id || null });
+    }
+
+    if (action === 'call.answer') {
+      const callId = cleanText(body.callId, 36);
+      const answer = typeof body.answer === 'string' ? body.answer : '';
+      if (!callId || answer.length < 20 || answer.length > 30000) return json(res, 400, { ok: false, error: 'The call answer is invalid.' });
+      const call = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId }).catch(() => null);
+      if (!call || call.receiver !== currentUser.$id || call.status !== 'ringing') return json(res, 403, { ok: false, error: 'This call cannot be answered by this account.' });
+      let parsed;
+      try { parsed = JSON.parse(answer); } catch { return json(res, 400, { ok: false, error: 'The call answer is invalid.' }); }
+      if (parsed.type !== 'answer' || typeof parsed.sdp !== 'string' || parsed.sdp.length > 25000) return json(res, 400, { ok: false, error: 'The call answer is invalid.' });
+      await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId, data: { answer: JSON.stringify({ type: parsed.type, sdp: parsed.sdp }), status: 'connected' } });
+      return json(res, 200, { ok: true });
+    }
+
+    if (action === 'call.end') {
+      const callId = cleanText(body.callId, 36);
+      if (!callId) return json(res, 400, { ok: false, error: 'The call identifier is invalid.' });
+      const call = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId }).catch(() => null);
+      if (!call || ![call.caller, call.receiver].includes(currentUser.$id)) return json(res, 403, { ok: false, error: 'This account is not a participant in the call.' });
+      if (call.status !== 'ended') await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId, data: { status: 'ended' } });
+      return json(res, 200, { ok: true });
+    }
+
+    if (action === 'call.log.update') {
+      const logId = cleanText(body.logId, 36);
+      const status = cleanText(body.status, 20);
+      if (!logId || !['answered', 'missed', 'ended'].includes(status)) return json(res, 400, { ok: false, error: 'The call log update is invalid.' });
+      const logRow = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'call_logs', rowId: logId }).catch(() => null);
+      if (!logRow || !Array.isArray(logRow.participants) || !logRow.participants.includes(currentUser.$id)) return json(res, 403, { ok: false, error: 'This account is not a participant in the call log.' });
+      await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'call_logs', rowId: logId, data: { status } });
+      return json(res, 200, { ok: true });
     }
 
     if (action === 'status') {
