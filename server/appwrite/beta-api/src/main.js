@@ -279,7 +279,7 @@ async function requestGroqProfileScreen({ name, bio, avatar }) {
     ? (process.env.AI_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct')
     : (process.env.AI_MODEL || 'openai/gpt-oss-20b');
   const userText = [
-    'Review this child-facing public profile update. Detect inappropriate, sexual, hateful, threatening, harassing, violent, self-harm-promoting, or personally identifying content.',
+    'Review this child-facing public profile or status update. Detect inappropriate, sexual, hateful, threatening, harassing, violent, self-harm-promoting, grooming, coercive, isolating, or personally identifying content. Detect requests to keep secrets from parents or trusted adults, requests for contact details/location, and attempts to move a child into private or unsafe contact.',
     'Look for misspellings, deliberate spacing, punctuation, symbols, leetspeak, repeated letters, Unicode homoglyphs and disguised wording.',
     'Do not infer wrongdoing from a harmless name, emoji, culture, language, or ordinary phrase. If uncertain, set safe=false.',
     'Original display name: ' + name,
@@ -1040,8 +1040,13 @@ export default async ({ req, res, log, error }) => {
       if (!await enforceDurableRateLimit(tables, req, 'status.post', { limit: 8, windowMs: 60 * 60 * 1000, identity: currentUser.$id })) {
         return json(res, 429, { ok: false, error: 'You have posted several statuses recently. Please wait before posting again.' });
       }
-      const screen = await requestGroqProfileScreen({ name: currentUser.name || 'Member', bio: caption, avatar: '' }).catch(() => null);
-      if (!screen || !screen.safe || screen.confidence < 0.9) {
+      let screen;
+      try {
+        screen = await requestGroqProfileScreen({ name: currentUser.name || 'Member', bio: caption, avatar: '' });
+      } catch (screenError) {
+        return json(res, Number(screenError?.statusCode) || 503, { ok: false, error: 'Status safety screening is temporarily unavailable. Please try again later.' });
+      }
+      if (!screen.safe || screen.confidence < 0.9) {
         return json(res, 422, { ok: false, error: 'This status could not pass the safety check. Please edit it and try again.' });
       }
       const rowId = currentUser.$id;
