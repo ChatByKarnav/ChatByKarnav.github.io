@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "BYKarnav Play",
-  "short_name": "BK Play",
-  "description": "Play arcade, puzzle, board, word and creative games with BYKarnav Play.",
+  "name": "PlayByKarnav",
+  "short_name": "PlayByKarnav",
+  "description": "Play arcade, puzzle, board, word and creative games with PlayByKarnav.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
