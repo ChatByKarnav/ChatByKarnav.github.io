@@ -140,3 +140,11 @@ canvas#gameCanvas {
 .auth-submit { margin-top: 5px; padding: 11px; }
 .auth-status { min-height: 1.2em; color: var(--muted); font-size: .85rem; }
 .auth-status.error { color: var(--danger); }
+
+.ecosystem-switcher { position: relative; display: inline-flex; z-index: 30; }
+.ecosystem-switcher > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; border-radius: 10px; }
+.ecosystem-switcher > summary::-webkit-details-marker { display: none; }
+.ecosystem-switcher > summary:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 4px; }
+.ecosystem-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 210px; padding: 7px; display: grid; gap: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.3); z-index: 1000; }
+.ecosystem-menu a { display: block; padding: 10px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .85rem; }
+.ecosystem-menu a:hover, .ecosystem-menu a:focus-visible { background: var(--surface-2); outline: none; }
