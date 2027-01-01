@@ -538,7 +538,7 @@
 
   <!-- Pre-login Welcome Screen -->
   <div class="welcome-screen" id="welcome-screen">
-    <div class="welcome-icon"><img src="/assets/cbk-logo-mark.svg" alt="CBK logo"></div>
+    <div class="welcome-icon"><details class="ecosystem-switcher"><summary aria-label="Choose a BYKarnav app"><img src="/assets/cbk-logo-mark.svg" alt="CBK logo"></summary><div class="ecosystem-menu"><a href="https://chatbykarnav.github.io/">ChatByKarnav · Messages</a><a href="./play/">PlayByKarnav · Games</a></div></details></div>
     <h1>ChatByKarnav — Chat. Connect. Explore.</h1>
     <p>An online chat and messaging app for friends and classmates. Chat, connect and explore through private messages and group conversations.</p>
     <div class="about-us">
@@ -565,7 +565,7 @@
 
   <!-- Login / Sign Up Screen -->
   <div class="auth hidden" id="login">
-    <div class="brand"><span class="brand-mark"><img class="brand-logo-mark" src="/assets/cbk-logo-mark.svg" alt="" aria-hidden="true"></span>ChatByKarnav</div>
+    <div class="brand"><details class="ecosystem-switcher"><summary aria-label="Choose a BYKarnav app"><span class="brand-mark"><img class="brand-logo-mark" src="/assets/cbk-logo-mark.svg" alt="" aria-hidden="true"></span></summary><div class="ecosystem-menu"><a href="https://chatbykarnav.github.io/">ChatByKarnav · Messages</a><a href="./play/">PlayByKarnav · Games</a></div></details><span>ChatByKarnav</span></div>
     <p>Sign in with your email and password.</p>
     <div class="auth-toggle" aria-label="Authentication mode selector">
       <button type="button" class="active" data-mode="signin">Sign in</button>
@@ -608,7 +608,7 @@
   <div class="shell hidden" id="app">
     <aside class="sidebar" id="sidebar">
       <div class="side-head">
-        <div class="brand-small"><span class="brand-mark"><img class="brand-logo-mark" src="/assets/cbk-logo-mark.svg" alt="" aria-hidden="true"></span>Messages</div>
+        <div class="brand-small"><details class="ecosystem-switcher"><summary aria-label="Choose a BYKarnav app"><span class="brand-mark"><img class="brand-logo-mark" src="/assets/cbk-logo-mark.svg" alt="" aria-hidden="true"></span></summary><div class="ecosystem-menu"><a href="https://chatbykarnav.github.io/">ChatByKarnav · Messages</a><a href="./play/">PlayByKarnav · Games</a></div></details><span>Messages</span></div>
         <div style="display:flex; gap:6px;">
           <button class="icon-btn" id="new-group-btn" title="New Group Chat">👥</button>
           <button class="icon-btn" id="new-chat" title="Find someone">＋</button>
@@ -668,7 +668,7 @@
 
       <!-- Post-login Home Welcome Screen -->
       <section class="home-welcome" id="home-welcome">
-        <div class="brand-mark"><img class="brand-logo-mark" src="/assets/cbk-logo-mark.svg" alt="" aria-hidden="true"></div>
+        <details class="ecosystem-switcher"><summary aria-label="Choose a BYKarnav app"><span class="brand-mark"><img class="brand-logo-mark" src="/assets/cbk-logo-mark.svg" alt="" aria-hidden="true"></span></summary><div class="ecosystem-menu"><a href="https://chatbykarnav.github.io/">ChatByKarnav · Messages</a><a href="./play/">PlayByKarnav · Games</a></div></details>
         <h2>ChatByKarnav</h2>
         <p>Select a conversation from the left to start messaging, or tap <strong>＋</strong> to find someone new.</p>
         <div class="about-us" style="max-width: 380px; margin-top: 8px;">
@@ -3535,7 +3535,15 @@
       const getMessageText = () => Array.from(messages ? messages.querySelectorAll('.msg-row') : []).map((r) => (r.querySelector('.bubble') || r.querySelector('.bubble-wrap') || r).innerText.trim()).filter(Boolean);
       const exportChat = () => { const a = getMessageText(); if (!a.length) return toast('No visible messages to export.'); const title = ($('title')?.textContent || 'Chat').replace(/[^\w -]/g, '').slice(0, 50) || 'Chat'; const blob = new Blob([title + '\nExported from ChatByKarnav\n\n' + a.join('\n\n')], { type: 'text/plain;charset=utf-8' }); const u = URL.createObjectURL(blob), link = document.createElement('a'); link.href = u; link.download = title.replace(/\s+/g, '-') + '.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); toast('Transcript exported.'); };
       const copyLatest = () => { const a = getMessageText(); a.length ? copyText(a[a.length - 1]) : toast('No visible messages yet.'); };
-      const printChat = () => { const a = getMessageText(); if (!a.length) return toast('No visible messages to print.'); const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.'); const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); w.document.write('<!doctype html><meta charset="utf-8"><title>Chat transcript</title><style>body{font:14px/1.5 Arial;padding:24px}p{white-space:pre-wrap}</style><h1>' + esc($('title')?.textContent || 'Chat') + '</h1>' + a.map((x) => '<p>' + esc(x) + '</p>').join('')); w.document.close(); w.print(); };
+      const printChat = () => { const a = getMessageText(); if (!a.length) return toast('No visible messages to print.'); const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.'); const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); w.document.write('<!doctype html><meta charset="utf-8"><title>Chat transcript</title><style>body{font:14px/1.5 Arial;padding:24px}p{white-space:pre-wrap}
+    .ecosystem-switcher { position: relative; display: inline-flex; z-index: 30; }
+    .ecosystem-switcher > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; border-radius: 10px; }
+    .ecosystem-switcher > summary::-webkit-details-marker { display: none; }
+    .ecosystem-switcher > summary:focus-visible { outline: 3px solid var(--blue, #7c3aed); outline-offset: 4px; }
+    .ecosystem-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 210px; padding: 7px; display: grid; gap: 4px; border: 1px solid var(--glass-border, #44376b); border-radius: 12px; background: var(--surface, #171329); box-shadow: 0 12px 32px rgba(0,0,0,.28); z-index: 1000; }
+    .ecosystem-menu a { display: block; padding: 10px 12px; border-radius: 8px; color: var(--text, #fff); text-decoration: none; font-size: 13px; }
+    .ecosystem-menu a:hover, .ecosystem-menu a:focus-visible { background: var(--surface-2, #2a2144); outline: none; }
+</style><h1>' + esc($('title')?.textContent || 'Chat') + '</h1>' + a.map((x) => '<p>' + esc(x) + '</p>').join('')); w.document.close(); w.print(); };
       const focus = (id) => () => $(id)?.focus();
 
       const list = [
