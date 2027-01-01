@@ -110,15 +110,32 @@ function renderGrid() {
   });
 }
 
-function openGame(g) {
-  if (!currentUser) {
-    showAuth('Sign in with your ChatByKarnav account before starting a game.');
-    return;
+async function openGame(g) {
+  // Re-check the shared CBK session at the moment a game starts. A stale
+  // in-memory user must never allow play after the Appwrite session expires.
+  const playButtons = gridEl.querySelectorAll('.play-btn');
+  playButtons.forEach((button) => { button.disabled = true; });
+  try {
+    const verifiedUser = await getCurrentUser();
+    if (!verifiedUser) {
+      currentUser = null;
+      setProgressUser('');
+      renderAccount(); renderStats(); renderGrid();
+      showAuth('Sign in with your ChatByKarnav account before starting a game.');
+      return;
+    }
+    currentUser = verifiedUser;
+    setProgressUser(currentUser.uid);
+    if (unmountCurrent) unmountCurrent();
+    modalTitle.textContent = `${g.icon} ${g.title}`;
+    modal.classList.add('open');
+    unmountCurrent = mountGame(modalBody, g, () => { renderStats(); renderGrid(); });
+  } catch (error) {
+    showAuth('Could not verify your CBK session. Please sign in again.');
+    authStatus.classList.add('error');
+  } finally {
+    gridEl.querySelectorAll('.play-btn').forEach((button) => { button.disabled = false; });
   }
-  if (unmountCurrent) unmountCurrent();
-  modalTitle.textContent = `${g.icon} ${g.title}`;
-  modal.classList.add('open');
-  unmountCurrent = mountGame(modalBody, g, () => { renderStats(); renderGrid(); });
 }
 
 function closeGame() {
@@ -151,8 +168,10 @@ try {
   currentUser = await getCurrentUser();
   setProgressUser(currentUser?.uid || '');
 } catch (error) {
+  currentUser = null;
+  setProgressUser('');
   console.warn('Appwrite session could not be checked:', error);
-  authStatus.textContent = 'Could not connect to Appwrite. You can still browse games and retry sign-in.';
+  authStatus.textContent = 'Could not connect to Appwrite. Sign-in is required before games can start.';
 }
 renderAccount();
 renderStats();
