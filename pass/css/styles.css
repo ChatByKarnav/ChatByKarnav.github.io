@@ -16,3 +16,30 @@
 .current-app .app-arrow{font-size:.58rem;letter-spacing:.06em;font-weight:850;color:var(--good)}
 @media(max-width:700px){.passport-actions{align-items:stretch;flex-direction:column}.secondary-button{width:100%}}
 @media print{body{background:#fff!important;color:#171127!important}.topbar,footer,.hero,#signedOut,.section-heading,.passport-actions,.app-grid,.feature-grid,.privacy-note{display:none!important}main{width:100%;margin:0}.passport-member-card{display:flex!important;margin:30px auto;width:90%;min-height:210px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.passport-member-card .identity-copy h2{color:#fff!important}.passport-member-card .identity-copy p{color:#e1d5f4!important}#dashboard{display:block!important;padding:0}}
+
+/* Live rewards dashboard */
+.rewards-heading{align-items:center}
+.rewards-grid .feature-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.rewards-grid .feature-card p{min-height:0;margin:0}
+.reward-description{color:var(--muted);font-size:.8rem;line-height:1.5}
+.reward-stat{font-size:1.65rem;font-weight:850;letter-spacing:-.04em;color:var(--text);margin:2px 0}
+.reward-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;font-size:.7rem;color:var(--muted)}
+.reward-metrics span{display:grid;gap:2px;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--surface2)}
+.reward-metrics strong{font-size:.85rem;color:var(--text)}
+.xp-track{width:100%;height:8px;border-radius:99px;overflow:hidden;background:var(--surface2);border:1px solid var(--border)}
+.xp-track span{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s ease}
+.feature-card .reward-loading{font-size:.7rem;color:var(--muted)}
+.achievement-list{display:grid;gap:7px;width:100%;margin:2px 0 5px}
+.achievement-item{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);min-width:0}
+.achievement-item.is-earned{border-color:color-mix(in srgb,var(--good) 45%,var(--border))}
+.achievement-medal{font-size:1rem;flex:none}
+.achievement-copy{display:grid;gap:1px;min-width:0;flex:1}
+.achievement-copy strong{font-size:.7rem}
+.achievement-copy small{font-size:.61rem;color:var(--muted)}
+.achievement-state{font-size:.58rem;font-weight:800;color:var(--muted);text-align:right}
+.achievement-item.is-earned .achievement-state{color:var(--good)}
+.reward-link{font-size:.72rem;font-weight:750;color:var(--accent2);margin-top:auto;padding-top:4px}
+.rewards-message{font-size:.72rem;color:var(--muted);min-height:1.1em;margin:10px 0}
+#refreshRewards:disabled{opacity:.65;cursor:wait}
+@media(max-width:700px){.rewards-heading{align-items:flex-start}.rewards-grid .feature-card{padding:18px}}
+@media print{.rewards-heading,.rewards-grid,.rewards-message{display:none!important}}
