@@ -58,305 +58,14 @@
       "indexes": []
     },
     {
-      "id": "conversations",
-      "name": "conversations",
+      "id": "adminAudit",
+      "name": "Private Administrator Audit Log",
       "enabled": true,
       "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
+      "permissions": [],
       "columns": [
         {
-          "key": "name",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "peerName",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "members",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "admins",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "mutedBy",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "isGroup",
-          "type": "boolean",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "lastMessage",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "createdBy",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "typingUsers",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": "User IDs currently typing in this conversation."
-        }
-      ],
-      "indexes": [
-        {
-          "key": "updated_at",
-          "type": "key",
-          "columns": [
-            "$updatedAt"
-          ],
-          "orders": [
-            "desc"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "statuses",
-      "name": "statuses",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
-      "columns": [
-        {
-          "key": "uid",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "name",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "mediaUrl",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "caption",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        }
-      ],
-      "indexes": [
-        {
-          "key": "updated_at",
-          "type": "key",
-          "columns": [
-            "$updatedAt"
-          ],
-          "orders": [
-            "desc"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "calls",
-      "name": "calls",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
-      "columns": [
-        {
-          "key": "caller",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "receiver",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "offer",
-          "type": "longtext",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "answer",
-          "type": "longtext",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "status",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        }
-      ],
-      "indexes": []
-    },
-    {
-      "id": "call_logs",
-      "name": "call_logs",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
-      "columns": [
-        {
-          "key": "caller",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "callerName",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "receiver",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "receiverName",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "participants",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "type",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "status",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "chatId",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        }
-      ],
-      "indexes": [
-        {
-          "key": "created_at",
-          "type": "key",
-          "columns": [
-            "$createdAt"
-          ],
-          "orders": [
-            "desc"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "messages",
-      "name": "messages",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
-      "columns": [
-        {
-          "key": "convId",
+          "key": "actorUid",
           "type": "string",
           "required": true,
           "array": false,
@@ -364,7 +73,7 @@
           "description": ""
         },
         {
-          "key": "sender",
+          "key": "targetUid",
           "type": "string",
           "required": true,
           "array": false,
@@ -372,138 +81,93 @@
           "description": ""
         },
         {
-          "key": "senderName",
+          "key": "action",
           "type": "string",
-          "required": false,
+          "required": true,
           "array": false,
           "enum": null,
           "description": ""
         },
         {
-          "key": "text",
-          "type": "string",
-          "required": false,
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true,
           "array": false,
           "enum": null,
           "description": ""
-        },
-        {
-          "key": "image",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "video",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "fileUrl",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "fileName",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "fileSize",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "audio",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "forwarded",
-          "type": "boolean",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "deletedFor",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "reactions",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": "JSON map of user IDs to message tapback emoji reactions."
-        },
-        {
-          "key": "deliveredTo",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": "User IDs whose clients received this message."
-        },
-        {
-          "key": "readBy",
-          "type": "string",
-          "required": false,
-          "array": true,
-          "enum": null,
-          "description": "User IDs who opened the conversation after this message."
-        },
-        {
-          "key": "replyTo",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": "ID of the message this message replies to."
-        },
-        {
-          "key": "effect",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": "Optional iMessage-style message effect."
         }
       ],
       "indexes": [
         {
-          "key": "convId_created",
+          "key": "admin_audit_target_created",
           "type": "key",
           "columns": [
-            "convId",
-            "$createdAt"
+            "targetUid",
+            "createdAt"
           ],
           "orders": [
             "ASC",
             "DESC"
           ]
+        }
+      ]
+    },
+    {
+      "id": "adminAuth",
+      "name": "Private Admin Authentication",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "uid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "otpHash",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "sentAt",
+          "type": "datetime",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "attempts",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "admin_auth_uid_unique",
+          "type": "unique",
+          "columns": [
+            "uid"
+          ],
+          "orders": []
         }
       ]
     },
@@ -713,40 +377,58 @@
       ]
     },
     {
-      "id": "supportRequests",
-      "name": "Private Support Requests",
+      "id": "call_logs",
+      "name": "call_logs",
       "enabled": true,
       "rowSecurity": true,
-      "permissions": [],
+      "permissions": [
+        "create(\"users\")"
+      ],
       "columns": [
         {
-          "key": "uid",
+          "key": "caller",
           "type": "string",
-          "required": true,
+          "required": false,
           "array": false,
           "enum": null,
           "description": ""
         },
         {
-          "key": "displayName",
+          "key": "callerName",
           "type": "string",
-          "required": true,
+          "required": false,
           "array": false,
           "enum": null,
           "description": ""
         },
         {
-          "key": "title",
+          "key": "receiver",
           "type": "string",
-          "required": true,
+          "required": false,
           "array": false,
           "enum": null,
           "description": ""
         },
         {
-          "key": "description",
-          "type": "longtext",
-          "required": true,
+          "key": "receiverName",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "participants",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "type",
+          "type": "string",
+          "required": false,
           "array": false,
           "enum": null,
           "description": ""
@@ -754,22 +436,14 @@
         {
           "key": "status",
           "type": "string",
-          "required": true,
+          "required": false,
           "array": false,
           "enum": null,
           "description": ""
         },
         {
-          "key": "createdAt",
-          "type": "datetime",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "adminNote",
-          "type": "longtext",
+          "key": "chatId",
+          "type": "string",
           "required": false,
           "array": false,
           "enum": null,
@@ -778,28 +452,76 @@
       ],
       "indexes": [
         {
-          "key": "support_created",
+          "key": "created_at",
           "type": "key",
           "columns": [
-            "createdAt"
+            "$createdAt"
           ],
           "orders": [
-            "DESC"
-          ]
-        },
-        {
-          "key": "support_status_created",
-          "type": "key",
-          "columns": [
-            "status",
-            "createdAt"
-          ],
-          "orders": [
-            "ASC",
-            "DESC"
+            "desc"
           ]
         }
       ]
+    },
+    {
+      "id": "calls",
+      "name": "calls",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [
+        "create(\"users\")"
+      ],
+      "columns": [
+        {
+          "key": "caller",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "receiver",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "offer",
+          "type": "longtext",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "answer",
+          "type": "longtext",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "logId",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": "Server-created call log row ID used for authorized call-history transitions."
+        }
+      ],
+      "indexes": []
     },
     {
       "id": "childAccounts",
@@ -949,22 +671,14 @@
       ]
     },
     {
-      "id": "safetyReports",
-      "name": "Private Safety Reports",
+      "id": "conversations",
+      "name": "conversations",
       "enabled": true,
       "rowSecurity": true,
       "permissions": [],
       "columns": [
         {
-          "key": "reporterUid",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "reportedUid",
+          "key": "name",
           "type": "string",
           "required": false,
           "array": false,
@@ -972,7 +686,7 @@
           "description": ""
         },
         {
-          "key": "conversationId",
+          "key": "peerName",
           "type": "string",
           "required": false,
           "array": false,
@@ -980,7 +694,39 @@
           "description": ""
         },
         {
-          "key": "messageId",
+          "key": "members",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "admins",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "mutedBy",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "isGroup",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "lastMessage",
           "type": "string",
           "required": false,
           "array": false,
@@ -988,271 +734,32 @@
           "description": ""
         },
         {
-          "key": "reportType",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": [
-            "user",
-            "message",
-            "conversation"
-          ],
-          "description": ""
-        },
-        {
-          "key": "category",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": [
-            "bullying",
-            "harassment",
-            "threats",
-            "grooming",
-            "sexual_safety",
-            "scam",
-            "spam",
-            "impersonation",
-            "privacy",
-            "other"
-          ],
-          "description": ""
-        },
-        {
-          "key": "description",
-          "type": "longtext",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "status",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": [
-            "new",
-            "reviewing",
-            "actioned",
-            "dismissed"
-          ],
-          "description": ""
-        },
-        {
-          "key": "createdAt",
-          "type": "datetime",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "adminNote",
-          "type": "longtext",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "reviewedAt",
-          "type": "datetime",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "reviewedBy",
+          "key": "createdBy",
           "type": "string",
           "required": false,
           "array": false,
           "enum": null,
           "description": ""
+        },
+        {
+          "key": "typingUsers",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": "User IDs currently typing in this conversation."
         }
       ],
       "indexes": [
         {
-          "key": "safety_status_created",
+          "key": "updated_at",
           "type": "key",
           "columns": [
-            "status",
-            "createdAt"
+            "$updatedAt"
           ],
           "orders": [
-            "ASC",
-            "DESC"
+            "desc"
           ]
-        },
-        {
-          "key": "safety_reporter_created",
-          "type": "key",
-          "columns": [
-            "reporterUid",
-            "createdAt"
-          ],
-          "orders": [
-            "ASC",
-            "DESC"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "adminAuth",
-      "name": "Private Admin Authentication",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [],
-      "columns": [
-        {
-          "key": "uid",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "otpHash",
-          "type": "string",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "expiresAt",
-          "type": "datetime",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "sentAt",
-          "type": "datetime",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "attempts",
-          "type": "integer",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        }
-      ],
-      "indexes": [
-        {
-          "key": "admin_auth_uid_unique",
-          "type": "unique",
-          "columns": [
-            "uid"
-          ],
-          "orders": []
-        }
-      ]
-    },
-    {
-      "id": "adminAudit",
-      "name": "Private Administrator Audit Log",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [],
-      "columns": [
-        {
-          "key": "actorUid",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "targetUid",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "action",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "createdAt",
-          "type": "datetime",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        }
-      ],
-      "indexes": [
-        {
-          "key": "admin_audit_target_created",
-          "type": "key",
-          "columns": [
-            "targetUid",
-            "createdAt"
-          ],
-          "orders": [
-            "ASC",
-            "DESC"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "gemWallets",
-      "name": "Private Gem Wallets",
-      "enabled": true,
-      "rowSecurity": true,
-      "permissions": [],
-      "columns": [
-        {
-          "key": "uid",
-          "type": "string",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "balance",
-          "type": "integer",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        },
-        {
-          "key": "updatedAt",
-          "type": "datetime",
-          "required": false,
-          "array": false,
-          "enum": null,
-          "description": ""
-        }
-      ],
-      "indexes": [
-        {
-          "key": "gem_wallet_uid_unique",
-          "type": "unique",
-          "columns": [
-            "uid"
-          ],
-          "orders": []
         }
       ]
     },
@@ -1429,8 +936,8 @@
       ]
     },
     {
-      "id": "xpWallets",
-      "name": "Private PBK XP Wallets",
+      "id": "gemWallets",
+      "name": "Private Gem Wallets",
       "enabled": true,
       "rowSecurity": true,
       "permissions": [],
@@ -1444,25 +951,17 @@
           "description": ""
         },
         {
-          "key": "lifetimeXp",
-          "type": "bigint",
-          "required": true,
+          "key": "balance",
+          "type": "integer",
+          "required": false,
           "array": false,
           "enum": null,
-          "description": "Lifetime XP, never reduced by spending."
-        },
-        {
-          "key": "spendableXp",
-          "type": "bigint",
-          "required": true,
-          "array": false,
-          "enum": null,
-          "description": "Spendable XP for rewards and Gem conversion."
+          "description": ""
         },
         {
           "key": "updatedAt",
           "type": "datetime",
-          "required": true,
+          "required": false,
           "array": false,
           "enum": null,
           "description": ""
@@ -1470,12 +969,515 @@
       ],
       "indexes": [
         {
-          "key": "xp_wallet_uid_unique",
+          "key": "gem_wallet_uid_unique",
           "type": "unique",
           "columns": [
             "uid"
           ],
           "orders": []
+        }
+      ]
+    },
+    {
+      "id": "messages",
+      "name": "messages",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "convId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "sender",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "senderName",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "image",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "video",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "fileUrl",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "fileName",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "fileSize",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "audio",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "forwarded",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "deletedFor",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "reactions",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": "JSON map of user IDs to message tapback emoji reactions."
+        },
+        {
+          "key": "deliveredTo",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": "User IDs whose clients received this message."
+        },
+        {
+          "key": "readBy",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "enum": null,
+          "description": "User IDs who opened the conversation after this message."
+        },
+        {
+          "key": "replyTo",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": "ID of the message this message replies to."
+        },
+        {
+          "key": "effect",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": "Optional iMessage-style message effect."
+        }
+      ],
+      "indexes": [
+        {
+          "key": "convId_created",
+          "type": "key",
+          "columns": [
+            "convId",
+            "$createdAt"
+          ],
+          "orders": [
+            "ASC",
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safetyReports",
+      "name": "Private Safety Reports",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "reporterUid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "reportedUid",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "conversationId",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "messageId",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "reportType",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": [
+            "user",
+            "message",
+            "conversation"
+          ],
+          "description": ""
+        },
+        {
+          "key": "category",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": [
+            "bullying",
+            "harassment",
+            "threats",
+            "grooming",
+            "sexual_safety",
+            "scam",
+            "spam",
+            "impersonation",
+            "privacy",
+            "other"
+          ],
+          "description": ""
+        },
+        {
+          "key": "description",
+          "type": "longtext",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": [
+            "new",
+            "reviewing",
+            "actioned",
+            "dismissed"
+          ],
+          "description": ""
+        },
+        {
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "adminNote",
+          "type": "longtext",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "reviewedAt",
+          "type": "datetime",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "reviewedBy",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "safety_status_created",
+          "type": "key",
+          "columns": [
+            "status",
+            "createdAt"
+          ],
+          "orders": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        {
+          "key": "safety_reporter_created",
+          "type": "key",
+          "columns": [
+            "reporterUid",
+            "createdAt"
+          ],
+          "orders": [
+            "ASC",
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "securityRateLimits",
+      "name": "Security Rate Limits",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "bucket",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "HMAC-derived request bucket; raw IP addresses and emails are not stored."
+        },
+        {
+          "key": "action",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Rate-limited action name."
+        },
+        {
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Request event timestamp."
+        }
+      ],
+      "indexes": [
+        {
+          "key": "rate_bucket_action_time",
+          "type": "key",
+          "columns": [
+            "bucket",
+            "action",
+            "createdAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC",
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "statuses",
+      "name": "statuses",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [
+        "create(\"users\")"
+      ],
+      "columns": [
+        {
+          "key": "uid",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "mediaUrl",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "caption",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "updated_at",
+          "type": "key",
+          "columns": [
+            "$updatedAt"
+          ],
+          "orders": [
+            "desc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supportRequests",
+      "name": "Private Support Requests",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "uid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "displayName",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "description",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "adminNote",
+          "type": "longtext",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "support_created",
+          "type": "key",
+          "columns": [
+            "createdAt"
+          ],
+          "orders": [
+            "DESC"
+          ]
+        },
+        {
+          "key": "support_status_created",
+          "type": "key",
+          "columns": [
+            "status",
+            "createdAt"
+          ],
+          "orders": [
+            "ASC",
+            "DESC"
+          ]
         }
       ]
     },
@@ -1569,6 +1571,57 @@
             "ASC",
             "DESC"
           ]
+        }
+      ]
+    },
+    {
+      "id": "xpWallets",
+      "name": "Private PBK XP Wallets",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "uid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "lifetimeXp",
+          "type": "bigint",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Lifetime XP, never reduced by spending."
+        },
+        {
+          "key": "spendableXp",
+          "type": "bigint",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Spendable XP for rewards and Gem conversion."
+        },
+        {
+          "key": "updatedAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "xp_wallet_uid_unique",
+          "type": "unique",
+          "columns": [
+            "uid"
+          ],
+          "orders": []
         }
       ]
     }
