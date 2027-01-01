@@ -135,3 +135,23 @@ test.describe('ChatByKarnav website coverage', () => {
     ).toBeLessThanOrEqual(dimensions.viewport + 1);
   });
 });
+
+
+test.describe('PassByKarnav live rewards', () => {
+  test('passport rewards UI and server-backed adapter are present', async () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'pass', 'index.html'), 'utf8');
+    const app = fs.readFileSync(path.join(__dirname, '..', 'pass', 'js', 'app.js'), 'utf8');
+    const adapter = fs.readFileSync(path.join(__dirname, '..', 'pass', 'js', 'appwrite', 'rewards-adapter.js'), 'utf8');
+    expect(html).toContain('id="achievementList"');
+    expect(html).toContain('id="xpLifetime"');
+    expect(html).toContain('id="xpSpendable"');
+    expect(html).toContain('id="gemsBalance"');
+    expect(html).toContain('id="refreshRewards"');
+    expect(app).toContain("getXpProgress(), getGemsBalance()");
+    expect(app).toContain('renderAchievements(xpResult.value)');
+    expect(adapter).toContain("requestRewards('xp.progress')");
+    expect(adapter).toContain("requestRewards('gems.balance')");
+    expect(adapter).toContain('account.createJWT()');
+    expect(adapter).not.toMatch(/localStorage|sessionStorage/);
+  });
+});
