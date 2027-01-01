@@ -6,7 +6,7 @@ import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const schema=JSON.parse(await readFile(path.join(root,'appwrite/schema.snapshot.json'),'utf8'));
 const env=await readFile(path.join(root,'.env.example'),'utf8');
-test('snapshot contains all 16 live TablesDB tables',()=>{assert.equal(schema.databaseId,'default');assert.equal(schema.tables.length,18);});
+test('snapshot contains all 18 TablesDB tables',()=>{assert.equal(schema.databaseId,'default');assert.equal(schema.tables.length,18);});
 test('private safety, child, admin and gem tables remain row-secured',()=>{for(const id of ['childAccounts','safetyReports','adminAuth','adminAudit','gemWallets','gemRequests','gemTransactions','xpWallets','xpTransactions']){const t=schema.tables.find(x=>x.id===id);assert.ok(t,id);assert.equal(t.rowSecurity,true,id);assert.deepEqual(t.permissions,[],id);}});
 test('XP tables remain private and indexed',()=>{const w=schema.tables.find(x=>x.id==='xpWallets'),l=schema.tables.find(x=>x.id==='xpTransactions');assert.ok(w&&l);assert.equal(w.rowSecurity,true);assert.deepEqual(w.permissions,[]);assert.equal(l.rowSecurity,true);assert.deepEqual(l.permissions,[]);assert.ok(w.indexes.some(x=>x.key==='xp_wallet_uid_unique'));assert.ok(l.indexes.some(x=>x.key==='xp_tx_uid_created'));});
 test('important uniqueness indexes are present',()=>{const child=schema.tables.find(x=>x.id==='childAccounts');assert.ok(child.indexes.some(x=>x.key==='child_username_unique'));const wallet=schema.tables.find(x=>x.id==='gemWallets');assert.ok(wallet.indexes.some(x=>x.key==='gem_wallet_uid_unique'));});
