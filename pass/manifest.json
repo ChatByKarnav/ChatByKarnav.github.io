@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "PassByKarnav",
+  "short_name": "BKE Pass",
+  "description": "Your identity across the BYKarnav ecosystem.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0914",
+  "theme_color": "#9b6cff",
+  "icons": [
+    { "src": "assets/pass-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

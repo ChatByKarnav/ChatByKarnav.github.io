@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <meta name="description" content="PassByKarnav is your identity across the BYKarnav ecosystem.">
+  <title>PassByKarnav — Your BKE identity</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/pass-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/appwrite@29.2.0"></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="PassByKarnav home"><span class="brand-mark">P</span><span>Pass<span class="brand-light">ByKarnav</span></span></a>
+    <div class="top-actions">
+      <span class="ecosystem-label">BYKarnav ecosystem</span>
+      <button id="themeBtn" class="icon-button" type="button" aria-label="Switch colour theme">☼</button>
+      <button id="accountBtn" class="account-button" type="button">Sign in</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span> YOUR DIGITAL ECOSYSTEM IDENTITY</p>
+        <h1>One identity.<br><span>Every BKE experience.</span></h1>
+        <p class="hero-description">Your home for connected apps, achievements and milestones across the BYKarnav ecosystem.</p>
+      </div>
+      <div class="passport-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="passport-card"><div class="passport-symbol">P<span>✦</span></div><div class="passport-card-name">BYKARNAV<br><b>ECOSYSTEM PASS</b></div><div class="passport-chip"></div><div class="passport-lines"></div></div>
+        <span class="float-tag tag-top">IDENTITY</span><span class="float-tag tag-bottom">EST. 2027</span>
+      </div>
+    </section>
+
+    <section id="signedOut" class="auth-panel">
+      <div class="auth-icon">✦</div>
+      <div><p class="eyebrow">WELCOME TO YOUR PASS</p><h2>Sign in with ChatByKarnav</h2><p class="muted">Use your existing CBK account. PassByKarnav does not create a separate account.</p></div>
+      <form id="authForm" class="auth-form">
+        <label for="identifier">CBK email or child username</label>
+        <input id="identifier" name="identifier" autocomplete="username" required maxlength="254" placeholder="Email or username">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="primary-button" type="submit">Continue to my passport <span>→</span></button>
+        <p id="authStatus" class="status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="auth-foot">Your existing ChatByKarnav sign-in is used across supported BKE apps.</p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="section-heading"><div><p class="eyebrow">YOUR SPACE</p><h2>Your passport</h2></div><span class="account-state"><span class="live-dot"></span> CBK account connected</span></div>
+      <article class="identity-card">
+        <div class="identity-main"><div id="avatar" class="avatar">✦</div><div class="identity-copy"><p class="eyebrow">BKE MEMBER</p><h2 id="displayName">Member</h2><p id="memberSince" class="muted">Your ecosystem identity</p></div></div>
+        <div class="identity-stamp"><span>PASS</span><b>✦</b><small>BYKAR NAV</small></div>
+      </article>
+
+      <div class="section-heading compact"><div><p class="eyebrow">YOUR ECOSYSTEM</p><h2>Connected experiences</h2></div></div>
+      <div class="app-grid">
+        <a class="app-card" href="https://chatbykarnav.github.io/" target="_self"><span class="app-icon cbk-icon">C</span><span class="app-info"><b>ChatByKarnav</b><small>Messages &amp; connections</small></span><span class="app-arrow">↗</span></a>
+        <a class="app-card" href="https://chatbykarnav.github.io/play/" target="_self"><span class="app-icon pbk-icon">P</span><span class="app-info"><b>PlayByKarnav</b><small>Games &amp; challenges</small></span><span class="app-arrow">↗</span></a>
+      </div>
+
+      <div class="section-heading compact"><div><p class="eyebrow">YOUR JOURNEY</p><h2>Achievements &amp; rewards</h2></div></div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon">🏅</div><h3>Achievements</h3><p>Milestones and badges earned across BKE apps will appear here.</p><span class="coming-soon">SYNC NOT AVAILABLE YET</span></article>
+        <article class="feature-card"><div class="feature-icon">⚡</div><h3>PBK XP</h3><p>PlayByKarnav progress is currently stored locally and is not yet synced to your passport.</p><span class="coming-soon">CROSS-APP SYNC PLANNED</span></article>
+        <article class="feature-card"><div class="feature-icon">💎</div><h3>Gems wallet</h3><p>A shared rewards wallet will be added after a secure, server-verified rewards service is ready.</p><span class="coming-soon">PLANNED</span></article>
+      </div>
+      <p class="privacy-note">PassByKarnav currently reads your signed-in CBK identity only. It does not access messages, contacts or private chat content.</p>
+    </section>
+  </main>
+
+  <footer><span>PassByKarnav · Part of the BYKarnav ecosystem</span><a href="https://chatbykarnav.github.io/">Back to ChatByKarnav</a></footer>
+</body>
+</html>
