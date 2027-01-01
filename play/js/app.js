@@ -111,6 +111,10 @@ function renderGrid() {
 }
 
 function openGame(g) {
+  if (!currentUser) {
+    showAuth('Sign in with your ChatByKarnav account before starting a game.');
+    return;
+  }
   if (unmountCurrent) unmountCurrent();
   modalTitle.textContent = `${g.icon} ${g.title}`;
   modal.classList.add('open');

@@ -26,6 +26,8 @@ export function mountGame(container, game, onScore) {
 
   const e = game.engine;
   const cfg = game.config || {};
+  if (['DODGE', 'CATCH', 'PONG', 'BREAKOUT'].includes(e)) instr.textContent += ' Use ←/→ or A/D to move.';
+  else if (e === 'SNAKE') instr.textContent += ' Use the arrow keys or W/A/S/D to steer.';
 
   // --- CANVAS HELPER ---
   function makeCanvas(w = 420, h = 320) {
@@ -39,7 +41,11 @@ export function mountGame(container, game, onScore) {
   if (e === 'DODGE' || e === 'CATCH') {
     const { c, ctx } = makeCanvas(400, 320);
     let px = 180, pw = 46, score = 0, lives = 3, alive = true, items = [], keys = {};
-    const onKey = (ev, d) => { keys[ev.key] = d; };
+    const onKey = (ev, d) => {
+      const key = ev.key.toLowerCase();
+      if (['arrowleft', 'arrowright'].includes(key) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) ev.preventDefault();
+      keys[key] = d;
+    };
     const kd = (ev) => onKey(ev, true), ku = (ev) => onKey(ev, false);
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     const onMove = (ev) => {
@@ -51,8 +57,8 @@ export function mountGame(container, game, onScore) {
     let raf;
     function loop() {
       if (!alive) return;
-      if (keys.ArrowLeft || keys.a) px = Math.max(0, px - 6);
-      if (keys.ArrowRight || keys.d) px = Math.min(c.width - pw, px + 6);
+      if (keys.arrowleft || keys.a) px = Math.max(0, px - 6);
+      if (keys.arrowright || keys.d) px = Math.min(c.width - pw, px + 6);
       if (Math.random() < (cfg.spawnRate || 0.04)) items.push({ x: Math.random() * (c.width - 18), y: -16, s: (cfg.speed || 4) + Math.random() * 1.5 });
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.fillStyle = '#a855f7';
@@ -90,10 +96,13 @@ export function mountGame(container, game, onScore) {
     const sz = 16, cols = 20;
     let snake = [{ x: 10, y: 10 }], dir = { x: 1, y: 0 }, food = { x: 14, y: 10 }, score = 0, alive = true;
     const kd = (ev) => {
-      if ((ev.key === 'ArrowUp' || ev.key === 'w') && dir.y === 0) dir = { x: 0, y: -1 };
-      if ((ev.key === 'ArrowDown' || ev.key === 's') && dir.y === 0) dir = { x: 0, y: 1 };
-      if ((ev.key === 'ArrowLeft' || ev.key === 'a') && dir.x === 0) dir = { x: -1, y: 0 };
-      if ((ev.key === 'ArrowRight' || ev.key === 'd') && dir.x === 0) dir = { x: 1, y: 0 };
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+      const key = ev.key.toLowerCase();
+      if (key.startsWith('arrow')) ev.preventDefault();
+      if ((key === 'arrowup' || key === 'w') && dir.y === 0) dir = { x: 0, y: -1 };
+      if ((key === 'arrowdown' || key === 's') && dir.y === 0) dir = { x: 0, y: 1 };
+      if ((key === 'arrowleft' || key === 'a') && dir.x === 0) dir = { x: -1, y: 0 };
+      if ((key === 'arrowright' || key === 'd') && dir.x === 0) dir = { x: 1, y: 0 };
     };
     window.addEventListener('keydown', kd);
     const tc = document.createElement('div'); tc.className = 'touch-controls';
@@ -126,7 +135,16 @@ export function mountGame(container, game, onScore) {
   else if (e === 'PONG' || e === 'BREAKOUT') {
     const { c, ctx } = makeCanvas(400, 320);
     let px = 155, pw = cfg.paddleW || 90, bx = 200, by = 180, dx = (cfg.speed || 4.2) * 0.7, dy = -(cfg.speed || 4.2);
-    let score = 0, alive = true, bricks = [];
+    let score = 0, alive = true, bricks = [], keys = {};
+    const keyDown = (ev) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+      const key = ev.key.toLowerCase();
+      if (['arrowleft', 'arrowright'].includes(key)) ev.preventDefault();
+      keys[key] = true;
+    };
+    const keyUp = (ev) => { keys[ev.key.toLowerCase()] = false; };
+    window.addEventListener('keydown', keyDown);
+    window.addEventListener('keyup', keyUp);
     if (e === 'BREAKOUT') {
       const rows = cfg.rows || 4, cols = cfg.cols || 7;
       for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
@@ -142,6 +160,8 @@ export function mountGame(container, game, onScore) {
     let raf;
     function loop() {
       if (!alive) return;
+      if (keys.arrowleft || keys.a) px = Math.max(0, px - 7);
+      if (keys.arrowright || keys.d) px = Math.min(c.width - pw, px + 7);
       bx += dx; by += dy;
       if (bx < 8 || bx > c.width - 8) dx = -dx;
       if (by < 8) dy = -dy;
@@ -161,7 +181,7 @@ export function mountGame(container, game, onScore) {
       raf = requestAnimationFrame(loop);
     }
     loop();
-    cleanup = () => { alive = false; cancelAnimationFrame(raf); };
+    cleanup = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); };
   }
 
   else if (e === 'CLICKER') {
@@ -259,24 +279,43 @@ export function mountGame(container, game, onScore) {
         const ni = nr * n + nc; [arr[z], arr[ni]] = [arr[ni], arr[z]];
       }
       let moves = 0;
+      const moveTile = (i) => {
+        const z = arr.indexOf(0);
+        if (Math.abs(Math.floor(i / n) - Math.floor(z / n)) + Math.abs((i % n) - (z % n)) !== 1) return;
+        [arr[i], arr[z]] = [arr[z], arr[i]];
+        moves++;
+        render();
+        const won = arr.slice(0, -1).every((x, idx) => x === idx + 1);
+        if (won) { const sc = Math.max(50, 250 - moves * 2); finish(sc); hud.textContent = `Solved in ${moves} moves!`; }
+      };
+      const onSlideKey = (ev) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+        const z = arr.indexOf(0);
+        const zr = Math.floor(z / n), zc = z % n;
+        const key = ev.key.toLowerCase();
+        let tile = -1;
+        if (key === 'arrowleft') tile = zr * n + zc + 1;
+        else if (key === 'arrowright') tile = zr * n + zc - 1;
+        else if (key === 'arrowup') tile = (zr + 1) * n + zc;
+        else if (key === 'arrowdown') tile = (zr - 1) * n + zc;
+        else return;
+        ev.preventDefault();
+        if (tile >= 0 && tile < arr.length) moveTile(tile);
+      };
+      window.addEventListener('keydown', onSlideKey);
       const render = () => {
         grid.innerHTML = '';
         arr.forEach((v, i) => {
           const b = document.createElement('div'); b.className = 'board-cell'; b.style.height = '62px'; b.textContent = v || '';
           if (v === 0) b.style.opacity = '0.25';
-          b.onclick = () => {
-            const z = arr.indexOf(0);
-            if (Math.abs(Math.floor(i / n) - Math.floor(z / n)) + Math.abs((i % n) - (z % n)) === 1) {
-              [arr[i], arr[z]] = [arr[z], arr[i]]; moves++; render();
-              const won = arr.slice(0, -1).every((x, idx) => x === idx + 1);
-              if (won) { const sc = Math.max(50, 250 - moves * 2); finish(sc); hud.textContent = `Solved in ${moves} moves!`; }
-            }
-          };
+          b.onclick = () => moveTile(i);
           grid.appendChild(b);
         });
         hud.textContent = `Moves: ${moves}`;
       };
       render();
+      instr.textContent += ' Use the arrow keys to slide tiles, or click a tile next to the empty space.';
+      cleanup = () => window.removeEventListener('keydown', onSlideKey);
     } else {
       let state = Array.from({ length: n * n }, () => Math.random() > 0.5);
       let moves = 0;
