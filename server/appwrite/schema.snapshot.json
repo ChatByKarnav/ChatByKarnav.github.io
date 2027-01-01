@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-28",
+  "exportedAt": "2027-01-01",
   "source": "Live Appwrite TablesDB read-only inspection",
   "databaseId": "default",
   "tables": [
@@ -1416,6 +1416,150 @@
       "indexes": [
         {
           "key": "gem_tx_uid_created",
+          "type": "key",
+          "columns": [
+            "uid",
+            "createdAt"
+          ],
+          "orders": [
+            "ASC",
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xpWallets",
+      "name": "Private PBK XP Wallets",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "uid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "lifetimeXp",
+          "type": "bigint",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Lifetime XP, never reduced by spending."
+        },
+        {
+          "key": "spendableXp",
+          "type": "bigint",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Spendable XP for rewards and Gem conversion."
+        },
+        {
+          "key": "updatedAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "xp_wallet_uid_unique",
+          "type": "unique",
+          "columns": [
+            "uid"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "xpTransactions",
+      "name": "Private PBK XP Transaction History",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "uid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "actorUid",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "amount",
+          "type": "bigint",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Spendable XP delta."
+        },
+        {
+          "key": "lifetimeDelta",
+          "type": "bigint",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Lifetime XP delta."
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": [
+            "game_reward",
+            "admin_grant",
+            "admin_deduct",
+            "purchase",
+            "gem_conversion"
+          ],
+          "description": ""
+        },
+        {
+          "key": "referenceId",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "note",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": ""
+        },
+        {
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": ""
+        }
+      ],
+      "indexes": [
+        {
+          "key": "xp_tx_uid_created",
           "type": "key",
           "columns": [
             "uid",
