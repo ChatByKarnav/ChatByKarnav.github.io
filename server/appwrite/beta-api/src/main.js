@@ -1033,6 +1033,8 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (action === 'status.post') {
+      const childAccount = await findChildAccount(tables, currentUser.$id);
+      if (childAccount && childAccount.parentVerified !== true) return json(res, 403, { ok: false, error: 'A parent or guardian must verify this account before posting a status.' });
       const caption = cleanText(body.caption, 500);
       if (!caption) return json(res, 400, { ok: false, error: 'Write a status before posting.' });
       if (!await enforceDurableRateLimit(tables, req, 'status.post', { limit: 8, windowMs: 60 * 60 * 1000, identity: currentUser.$id })) {
@@ -1053,6 +1055,8 @@ export default async ({ req, res, log, error }) => {
     }
 
     if (action === 'call.start') {
+      const callerChild = await findChildAccount(tables, currentUser.$id);
+      if (callerChild && callerChild.parentVerified !== true) return json(res, 403, { ok: false, error: 'A parent or guardian must verify this account before making calls.' });
       const conversationId = cleanText(body.conversationId, 50);
       const receiver = cleanText(body.receiver, 36);
       const offer = typeof body.offer === 'string' ? body.offer : '';
@@ -1070,7 +1074,7 @@ export default async ({ req, res, log, error }) => {
       }
       const parsedOffer = (() => { try { return JSON.parse(offer); } catch { return null; } })();
       if (!parsedOffer || typeof parsedOffer.sdp !== 'string' || parsedOffer.sdp.length > 25000 ||
-          !['offer'].includes(parsedOffer.type) || typeof parsedOffer.callerName !== 'string') {
+          parsedOffer.type !== 'offer') {
         return json(res, 400, { ok: false, error: 'The call offer is invalid.' });
       }
       parsedOffer.callerName = cleanText(currentUser.name || 'Member', 100);
@@ -1081,6 +1085,11 @@ export default async ({ req, res, log, error }) => {
         permissions: callRowPermissions(currentUser.$id, receiver)
       });
       const receiverUser = await users.get(receiver).catch(() => null);
+      const receiverChild = await findChildAccount(tables, receiver);
+      if (receiverChild && receiverChild.parentVerified !== true) {
+        await tables.deleteRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: call.$id }).catch(() => {});
+        return json(res, 403, { ok: false, error: 'The other account is not currently enabled for calls.' });
+      }
       if (!receiverUser) {
         await tables.deleteRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: call.$id }).catch(() => {});
         return json(res, 404, { ok: false, error: 'The other account could not be found.' });
