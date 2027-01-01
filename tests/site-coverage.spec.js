@@ -18,7 +18,9 @@ test.describe('ChatByKarnav website coverage', () => {
       { path: '/', label: 'Main website' },
       { path: '/beta/', label: 'Beta website' },
       { path: '/admin/', label: 'Admin portal' },
-      { path: '/avatar-studio/', label: 'Avatar Studio' },\n      { path: '/play/', label: 'PlayByKarnav' },\n      { path: '/pass/', label: 'PassByKarnav' }
+      { path: '/avatar-studio/', label: 'Avatar Studio' },
+      { path: '/play/', label: 'PlayByKarnav' },
+      { path: '/pass/', label: 'PassByKarnav' }
     ];
 
     for (const route of routes) {
