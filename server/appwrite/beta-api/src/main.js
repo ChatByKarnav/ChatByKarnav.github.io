@@ -1004,8 +1004,12 @@ export default async ({ req, res, log, error }) => {
       if(!/^(arc|puz|brd|wrd|crt|mul)-[0-9]{2}$/.test(gameId)||!Number.isSafeInteger(score)||score<0||score>1000000)return json(res,400,{ok:false,error:'Invalid game result.'});
       const day=new Date().toISOString().slice(0,10),ledgerId='xr'+createHash('sha256').update(`${currentUser.$id}:${gameId}:${day}`).digest('hex').slice(0,30);
       try{await tables.getRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:ledgerId});const w=await getOrCreateXpWallet(tables,currentUser.$id);return json(res,200,{ok:true,earned:0,alreadyClaimed:true,lifetimeXp:Number(w.lifetimeXp||0),spendableXp:Number(w.spendableXp||0),level:Math.floor(Number(w.lifetimeXp||0)/250)+1});}catch(e){if(Number(e?.code)!==404)throw e;}
-      const reward=10+Math.min(40,Math.floor(score/10)),r=await changeXpBalance(tables,{uid:currentUser.$id,actorUid:currentUser.$id,amount:reward,lifetimeDelta:reward,kind:'game_reward',note:`Daily game completion: ${gameId}`,referenceId:gameId,ledgerId});
-      return json(res,200,{ok:true,earned:reward,alreadyClaimed:false,lifetimeXp:Number(r.wallet.lifetimeXp||0),spendableXp:Number(r.wallet.spendableXp||0),level:Math.floor(Number(r.wallet.lifetimeXp||0)/250)+1});
+      const todayRows=(await tables.listRows({databaseId:DATABASE_ID,tableId:'xpTransactions',queries:[Query.equal('uid',[currentUser.$id]),Query.equal('kind',['game_reward']),Query.orderDesc('createdAt'),Query.limit(100)]})).rows||[];
+      const todayEarned=todayRows.filter(x=>String(x.createdAt||'').startsWith(day)).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
+      const reward=Math.min(10+Math.min(40,Math.floor(score/10)),Math.max(0,200-todayEarned));
+      if(reward<=0){const w=await getOrCreateXpWallet(tables,currentUser.$id);return json(res,200,{ok:true,earned:0,dailyCapReached:true,lifetimeXp:Number(w.lifetimeXp||0),spendableXp:Number(w.spendableXp||0),level:Math.floor(Number(w.lifetimeXp||0)/250)+1});}
+      const r=await changeXpBalance(tables,{uid:currentUser.$id,actorUid:currentUser.$id,amount:reward,lifetimeDelta:reward,kind:'game_reward',note:`Daily game completion: ${gameId}`,referenceId:gameId,ledgerId});
+      return json(res,200,{ok:true,earned:reward,alreadyClaimed:false,dailyCap:200,lifetimeXp:Number(r.wallet.lifetimeXp||0),spendableXp:Number(r.wallet.spendableXp||0),level:Math.floor(Number(r.wallet.lifetimeXp||0)/250)+1});
     }
     if (action === 'xp.store.list') {
       const unlimited=isAdminUser(currentUser),wallet=unlimited?null:await getOrCreateXpWallet(tables,currentUser.$id),owned=await listXpOwned(tables,currentUser.$id);
