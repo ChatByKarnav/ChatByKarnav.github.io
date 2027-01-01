@@ -403,3 +403,5 @@ export default async ({ req, res, log, error }) => {
     return fail(res, status >= 500 ? 'Messaging service error.' : message, status);
   }
 };
+
+export { normalizeForModeration, moderateMessageText };
