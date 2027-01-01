@@ -26,6 +26,7 @@ export function mountGame(container, game, onScore) {
   instr.className = 'game-instructions';
   instr.textContent = game.desc;
   container.append(hud, stage, instr);
+  stage.focus({ preventScroll: true });
 
   const e = game.engine;
   const cfg = game.config || {};
