@@ -208,6 +208,7 @@ export default async ({ req, res, log, error }) => {
       const media = { image: '', video: '', fileUrl: '', audio: '' };
       if (body.fileId) {
         const file = await storage.getFile({ bucketId: BUCKET_ID, fileId: String(body.fileId) });
+        if (Number(file.sizeOriginal) > 20 * 1000 * 1000) return fail(res, 'Attachments must be 20 MB or smaller so they remain within the configured malware-scanning limit.', 413);
         const requiredReaders = convId === 'global' ? ['users'] : members;
         if (!hasExactReadPermissions(file.$permissions, requiredReaders)) {
           return fail(res, 'The uploaded file permissions do not match this conversation.', 403);
