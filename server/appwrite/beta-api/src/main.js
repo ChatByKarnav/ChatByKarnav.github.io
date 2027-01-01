@@ -1127,16 +1127,6 @@ export default async ({ req, res, log, error }) => {
       return json(res, 200, { ok: true });
     }
 
-    if (action === 'call.log.update') {
-      const logId = cleanText(body.logId, 36);
-      const status = cleanText(body.status, 20);
-      if (!logId || !['answered', 'missed', 'ended'].includes(status)) return json(res, 400, { ok: false, error: 'The call log update is invalid.' });
-      const logRow = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'call_logs', rowId: logId }).catch(() => null);
-      if (!logRow || !Array.isArray(logRow.participants) || !logRow.participants.includes(currentUser.$id)) return json(res, 403, { ok: false, error: 'This account is not a participant in the call log.' });
-      await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'call_logs', rowId: logId, data: { status } });
-      return json(res, 200, { ok: true });
-    }
-
     if (action === 'status') {
       const row = await findApplication(currentUser.$id);
       return json(res, 200, { ok: true, status: row?.status || 'not_applied', application: row ? { displayName: row.displayName, appliedAt: row.appliedAt, reviewedAt: row.reviewedAt, adminNote: row.adminNote || '' } : null });
