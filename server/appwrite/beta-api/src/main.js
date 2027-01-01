@@ -391,6 +391,27 @@ async function changeGemBalance(tables, { uid, actorUid, amount, kind, note, led
   }
 }
 
+
+const XP_GEM_RATE = 100;
+const XP_STORE_ITEMS = Object.freeze([
+ {id:'xp-title-explorer',title:'Curious Explorer',category:'Title',description:'For players who explore the game library.',cost:250},
+ {id:'xp-title-arcade-pro',title:'Arcade Pro',category:'Title',description:'Show off your arcade dedication.',cost:600},
+ {id:'xp-title-puzzle-master',title:'Puzzle Master',category:'Title',description:'A title for logic lovers.',cost:800},
+ {id:'xp-badge-starter',title:'First Steps',category:'Badge',description:'A permanent starter achievement badge.',cost:150},
+ {id:'xp-badge-daily',title:'Daily Player',category:'Badge',description:'Celebrate regular play.',cost:500},
+ {id:'xp-badge-champion',title:'PBK Champion',category:'Badge',description:'A premium XP-only profile badge.',cost:1500},
+ {id:'xp-frame-neon',title:'Neon Frame',category:'Profile frame',description:'A bright neon profile frame unlock.',cost:700},
+ {id:'xp-frame-galaxy',title:'Galaxy Frame',category:'Profile frame',description:'A cosmic profile frame unlock.',cost:1200},
+ {id:'xp-theme-arcade',title:'Arcade Nights',category:'Game theme',description:'An exclusive arcade colour theme unlock.',cost:900},
+ {id:'xp-theme-aurora',title:'Aurora',category:'Game theme',description:'An exclusive aurora colour theme unlock.',cost:1400},
+ {id:'xp-sticker-pack',title:'Player Sticker Pack',category:'Sticker pack',description:'A collectible PBK sticker pack unlock.',cost:350},
+ {id:'xp-avatar-legend',title:'Legend Avatar',category:'Avatar',description:'An exclusive avatar unlock.',cost:1800}
+]);
+async function getXpWallet(tables,uid){const r=await tables.listRows({databaseId:DATABASE_ID,tableId:'xpWallets',queries:[Query.equal('uid',[uid]),Query.limit(1)]});return r.rows?.[0]||null;}
+async function getOrCreateXpWallet(tables,uid){const old=await getXpWallet(tables,uid);if(old)return old;try{return await tables.createRow({databaseId:DATABASE_ID,tableId:'xpWallets',rowId:ID.unique(),data:{uid,lifetimeXp:0,spendableXp:0,updatedAt:new Date().toISOString()}});}catch(e){const raced=await getXpWallet(tables,uid);if(raced)return raced;throw e;}}
+async function changeXpBalance(tables,{uid,actorUid,amount,lifetimeDelta=0,kind,note='',referenceId='',ledgerId}){if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(lifetimeDelta)||(amount===0&&lifetimeDelta===0))throw new Error('Invalid XP adjustment.');const wallet=await getOrCreateXpWallet(tables,uid);const spendableXp=Number(wallet.spendableXp||0)+amount,lifetimeXp=Number(wallet.lifetimeXp||0)+lifetimeDelta;if(!Number.isSafeInteger(spendableXp)||spendableXp<0||!Number.isSafeInteger(lifetimeXp)||lifetimeXp<0)throw new Error('Insufficient spendable XP.');const ledger=await tables.createRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:ledgerId||ID.unique(),data:{uid,actorUid,amount,lifetimeDelta,kind,referenceId:cleanText(referenceId,100),note:cleanText(note,500),createdAt:new Date().toISOString()}});try{const updated=await tables.updateRow({databaseId:DATABASE_ID,tableId:'xpWallets',rowId:wallet.$id,data:{spendableXp,lifetimeXp,updatedAt:new Date().toISOString()}});return{wallet:updated,ledger};}catch(e){await tables.deleteRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:ledger.$id}).catch(()=>{});throw e;}}
+async function listXpOwned(tables,uid){const r=await tables.listRows({databaseId:DATABASE_ID,tableId:'xpTransactions',queries:[Query.equal('uid',[uid]),Query.equal('kind',['purchase']),Query.orderDesc('createdAt'),Query.limit(200)]});return(r.rows||[]).map(x=>x.referenceId).filter(Boolean);}
+
 export default async ({ req, res, log, error }) => {
   if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'Use POST.' });
   let body;
@@ -969,6 +990,58 @@ export default async ({ req, res, log, error }) => {
     if (action === 'status') {
       const row = await findApplication(currentUser.$id);
       return json(res, 200, { ok: true, status: row?.status || 'not_applied', application: row ? { displayName: row.displayName, appliedAt: row.appliedAt, reviewedAt: row.reviewedAt, adminNote: row.adminNote || '' } : null });
+    }
+
+
+    if (action === 'xp.progress') {
+      const unlimited=isAdminUser(currentUser),wallet=unlimited?null:await getOrCreateXpWallet(tables,currentUser.$id);
+      const lifetimeXp=unlimited?0:Number(wallet.lifetimeXp||0);
+      return json(res,200,{ok:true,unlimited,lifetimeXp,spendableXp:unlimited?0:Number(wallet.spendableXp||0),level:Math.floor(lifetimeXp/250)+1,gemsPerConversion:XP_GEM_RATE});
+    }
+    if (action === 'xp.game.complete') {
+      if(isAdminUser(currentUser))return json(res,200,{ok:true,earned:0,unlimited:true,lifetimeXp:0,spendableXp:0,level:1});
+      const gameId=cleanText(body.gameId,20),score=Number(body.score);
+      if(!/^(arc|puz|brd|wrd|crt|mul)-[0-9]{2}$/.test(gameId)||!Number.isSafeInteger(score)||score<0||score>1000000)return json(res,400,{ok:false,error:'Invalid game result.'});
+      const day=new Date().toISOString().slice(0,10),ledgerId='xr'+createHash('sha256').update(`${currentUser.$id}:${gameId}:${day}`).digest('hex').slice(0,30);
+      try{await tables.getRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:ledgerId});const w=await getOrCreateXpWallet(tables,currentUser.$id);return json(res,200,{ok:true,earned:0,alreadyClaimed:true,lifetimeXp:Number(w.lifetimeXp||0),spendableXp:Number(w.spendableXp||0),level:Math.floor(Number(w.lifetimeXp||0)/250)+1});}catch(e){if(Number(e?.code)!==404)throw e;}
+      const reward=10+Math.min(40,Math.floor(score/10)),r=await changeXpBalance(tables,{uid:currentUser.$id,actorUid:currentUser.$id,amount:reward,lifetimeDelta:reward,kind:'game_reward',note:`Daily game completion: ${gameId}`,referenceId:gameId,ledgerId});
+      return json(res,200,{ok:true,earned:reward,alreadyClaimed:false,lifetimeXp:Number(r.wallet.lifetimeXp||0),spendableXp:Number(r.wallet.spendableXp||0),level:Math.floor(Number(r.wallet.lifetimeXp||0)/250)+1});
+    }
+    if (action === 'xp.store.list') {
+      const unlimited=isAdminUser(currentUser),wallet=unlimited?null:await getOrCreateXpWallet(tables,currentUser.$id),owned=await listXpOwned(tables,currentUser.$id);
+      return json(res,200,{ok:true,unlimited,items:XP_STORE_ITEMS,owned,lifetimeXp:unlimited?0:Number(wallet.lifetimeXp||0),spendableXp:unlimited?0:Number(wallet.spendableXp||0)});
+    }
+    if (action === 'xp.store.buy') {
+      const item=XP_STORE_ITEMS.find(x=>x.id===cleanText(body.itemId,60));if(!item)return json(res,400,{ok:false,error:'This XP reward is unavailable.'});
+      const ledgerId='xp'+createHash('sha256').update(`${currentUser.$id}:${item.id}`).digest('hex').slice(0,30);
+      try{await tables.getRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:ledgerId});const w=isAdminUser(currentUser)?null:await getOrCreateXpWallet(tables,currentUser.$id);return json(res,200,{ok:true,alreadyOwned:true,spendableXp:isAdminUser(currentUser)?0:Number(w.spendableXp||0)});}catch(e){if(Number(e?.code)!==404)throw e;}
+      if(isAdminUser(currentUser)){await tables.createRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:ledgerId,data:{uid:currentUser.$id,actorUid:currentUser.$id,amount:0,lifetimeDelta:0,kind:'purchase',referenceId:item.id,note:`XP store purchase: ${item.title}`,createdAt:new Date().toISOString()}});return json(res,200,{ok:true,purchased:true,unlimited:true,spendableXp:0});}
+      const r=await changeXpBalance(tables,{uid:currentUser.$id,actorUid:currentUser.$id,amount:-item.cost,kind:'purchase',note:`XP store purchase: ${item.title}`,referenceId:item.id,ledgerId});
+      return json(res,200,{ok:true,purchased:true,lifetimeXp:Number(r.wallet.lifetimeXp||0),spendableXp:Number(r.wallet.spendableXp||0)});
+    }
+    if (action === 'xp.gems.convert') {
+      if(isAdminUser(currentUser))return json(res,403,{ok:false,error:'Administrator accounts have unlimited store access and cannot convert XP to Gems.'});
+      const xpAmount=Number(body.xpAmount),conversionId=cleanText(body.conversionId,80);
+      if(!Number.isSafeInteger(xpAmount)||xpAmount<XP_GEM_RATE||xpAmount>10000||xpAmount%XP_GEM_RATE!==0||!/^[A-Za-z0-9_-]{8,80}$/.test(conversionId))return json(res,400,{ok:false,error:'Convert XP in 100 XP increments (up to 10,000 XP per conversion).'});
+      const digest=createHash('sha256').update(`${currentUser.$id}:${conversionId}`).digest('hex').slice(0,30),xpLedgerId='xc'+digest,gemLedgerId='xg'+digest;
+      try{await tables.getRow({databaseId:DATABASE_ID,tableId:'xpTransactions',rowId:xpLedgerId});const w=await getOrCreateXpWallet(tables,currentUser.$id),g=await getGemWallet(tables,currentUser.$id);return json(res,200,{ok:true,alreadyConverted:true,lifetimeXp:Number(w.lifetimeXp||0),spendableXp:Number(w.spendableXp||0),gems:Number(g?.balance||0)});}catch(e){if(Number(e?.code)!==404)throw e;}
+      const w=await getOrCreateXpWallet(tables,currentUser.$id);if(Number(w.spendableXp||0)<xpAmount)return json(res,400,{ok:false,error:'Not enough spendable XP.'});
+      try{await tables.getRow({databaseId:DATABASE_ID,tableId:'gemTransactions',rowId:gemLedgerId});}catch(e){if(Number(e?.code)!==404)throw e;await changeGemBalance(tables,{uid:currentUser.$id,actorUid:currentUser.$id,amount:xpAmount/XP_GEM_RATE,kind:'earn',note:`PBK XP conversion: ${xpAmount} XP`,ledgerId:gemLedgerId});}
+      const r=await changeXpBalance(tables,{uid:currentUser.$id,actorUid:currentUser.$id,amount:-xpAmount,kind:'gem_conversion',note:`Converted ${xpAmount} XP to ${xpAmount/XP_GEM_RATE} Gems`,referenceId:conversionId,ledgerId:xpLedgerId}),g=await getGemWallet(tables,currentUser.$id);
+      return json(res,200,{ok:true,convertedXp:xpAmount,gemsEarned:xpAmount/XP_GEM_RATE,lifetimeXp:Number(r.wallet.lifetimeXp||0),spendableXp:Number(r.wallet.spendableXp||0),gems:Number(g?.balance||0)});
+    }
+    if(action==='admin.xp.balance'||action==='admin.xp.history'){
+      const uid=cleanText(body.userId,36);if(!uid)return json(res,400,{ok:false,error:'Provide a member account ID.'});const target=await users.get(uid),wallet=await getXpWallet(tables,uid);
+      const history=action==='admin.xp.history'?(await tables.listRows({databaseId:DATABASE_ID,tableId:'xpTransactions',queries:[Query.equal('uid',[uid]),Query.orderDesc('createdAt'),Query.limit(100)]})).rows||[]:[];
+      return json(res,200,{ok:true,userId:uid,username:target.name||target.email||uid,lifetimeXp:Number(wallet?.lifetimeXp||0),spendableXp:Number(wallet?.spendableXp||0),level:Math.floor(Number(wallet?.lifetimeXp||0)/250)+1,history});
+    }
+    if(action==='admin.xp.adjust'){
+      const uid=cleanText(body.userId,36),amount=Number(body.amount),direction=cleanText(body.direction,10),note=cleanText(body.note,500);
+      if(!uid||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!['grant','deduct'].includes(direction))return json(res,400,{ok:false,error:'Provide a valid member ID, amount and grant/deduct action.'});
+      if(isProtectedOwner(uid))return json(res,403,{ok:false,error:'The protected owner account cannot have its XP adjusted.'});const target=await users.get(uid);if(isAdminUser(target))return json(res,409,{ok:false,error:'Administrators have unlimited XP shop access; no XP adjustment is needed.'});
+      const grant=direction==='grant',r=await changeXpBalance(tables,{uid,actorUid:currentUser.$id,amount:grant?amount:-amount,lifetimeDelta:grant?amount:0,kind:grant?'admin_grant':'admin_deduct',note:note||`Administrator XP ${direction}`});
+      await appendAdminAudit(tables,currentUser.$id,uid,`xp.${direction}:${amount}`);
+      return json(res,200,{ok:true,userId:uid,lifetimeXp:Number(r.wallet.lifetimeXp||0),spendableXp:Number(r.wallet.spendableXp||0),level:Math.floor(Number(r.wallet.lifetimeXp||0)/250)+1});
     }
 
     if (action === 'gems.store.list') {
