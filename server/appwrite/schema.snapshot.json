@@ -62,9 +62,7 @@
       "name": "conversations",
       "enabled": true,
       "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
+      "permissions": [],
       "columns": [
         {
           "key": "name",
@@ -255,6 +253,14 @@
           "array": false,
           "enum": null,
           "description": ""
+        },
+        {
+          "key": "logId",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "enum": null,
+          "description": "Server-created call log row ID used for authorized call-history transitions."
         }
       ],
       "indexes": []
@@ -351,9 +357,7 @@
       "name": "messages",
       "enabled": true,
       "rowSecurity": true,
-      "permissions": [
-        "create(\"users\")"
-      ],
+      "permissions": [],
       "columns": [
         {
           "key": "convId",
@@ -1566,6 +1570,55 @@
             "createdAt"
           ],
           "orders": [
+            "ASC",
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "securityRateLimits",
+      "name": "Security Rate Limits",
+      "enabled": true,
+      "rowSecurity": true,
+      "permissions": [],
+      "columns": [
+        {
+          "key": "bucket",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "HMAC-derived request bucket; raw IP addresses and emails are not stored."
+        },
+        {
+          "key": "action",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Rate-limited action name."
+        },
+        {
+          "key": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "array": false,
+          "enum": null,
+          "description": "Request event timestamp."
+        }
+      ],
+      "indexes": [
+        {
+          "key": "rate_bucket_action_time",
+          "type": "key",
+          "columns": [
+            "bucket",
+            "action",
+            "createdAt"
+          ],
+          "orders": [
+            "ASC",
             "ASC",
             "DESC"
           ]
