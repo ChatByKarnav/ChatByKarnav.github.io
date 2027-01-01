@@ -3148,7 +3148,6 @@
         stopRingtone();
         if (notify && activeCallId) {
           requestBetaApi({ action: 'call.end', callId: activeCallId }).catch(() => {});
-          if (window._activeLogId) requestBetaApi({ action: 'call.log.update', logId: window._activeLogId, status: 'ended' }).catch(() => {});
         }
         if (pc) { pc.close(); pc = null; }
         if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
