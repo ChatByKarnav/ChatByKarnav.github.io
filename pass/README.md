@@ -10,12 +10,19 @@ PassByKarnav (BKE Pass) is the shared identity home for the BYKarnav ecosystem, 
 - Provides a printable passport card that omits account IDs and email addresses.
 - Links to ChatByKarnav, PlayByKarnav and PassByKarnav from one dashboard.
 - Provides responsive dark/light themes.
-- Explains which cross-app rewards features are planned but not yet synchronized.
+- Loads PBK lifetime XP, spendable XP, level and CBK Gems balance from the existing `beta-api` Function using a short-lived Appwrite user JWT.
+- Shows PBK XP milestones (250, 1,250 and 2,500 lifetime XP) derived from the server-verified XP balance.
+- Provides refresh and direct links to the existing PBK XP shop and CBK Gems wallet.
 
-## Current limitations
+## Data and security
 
-Achievements, PBK XP and Gems are intentionally not presented as live data. PlayByKarnav progress is currently browser-local, and there is no verified shared rewards service connected to PassByKarnav yet. A secure server-authoritative integration must be designed and reviewed before those balances or rewards are displayed. A scannable public QR identity is not enabled because the ecosystem does not yet have a verified public member identifier and profile-sharing policy.
+- Reward balances are requested from the existing `beta-api` Function; the browser does not read or write reward tables directly.
+- No localStorage value is treated as an authoritative reward balance.
+- No new Appwrite Function, table, column, permission, API key or server secret is introduced.
+- The dashboard does not access chat messages, contacts or private chat content.
+- The existing Appwrite Auth session is shared across BKE apps. Signing out here deletes the current shared session in this browser and therefore signs out of CBK/PBK too.
 
-## Appwrite safety
+## Limitations
 
-This release uses the existing public Appwrite endpoint and project ID for Auth only. It does not create tables, change permissions, read chat content, or call Appwrite database APIs. No API key or server secret is included. The existing GitHub Pages origin is already used by the CBK and PBK clients, so no additional Appwrite platform or domain setting is required for this same-origin app. Signing out here deletes the current shared Appwrite session in this browser, so it also signs the user out of other BKE apps using the same session.
+- The achievements shown here are PBK XP milestones, not a cross-app achievement catalogue. They are derived from the verified PBK lifetime XP value.
+- XP-to-Gems conversion and XP shop purchases remain in PlayByKarnav; PassByKarnav displays balances and links to those existing controls.
