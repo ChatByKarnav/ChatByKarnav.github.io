@@ -29,6 +29,22 @@ The event ledger is private to server-key operations. Its rows should be retaine
 6. Review existing `calls`, `call_logs`, and `statuses` rows and remove direct `update(...)` grants only after confirming the new server-side write paths are live. Preserve each row's read access and any explicitly required owner delete access.
 7. Confirm normal status, call, call-history, and message flows before considering the rollout complete.
 
+## Parent/guardian portal requirements already selected
+
+The next parent-control implementation must preserve the owner's previous product decisions:
+
+- One parent may manage multiple child accounts.
+- Guardians receive nearly all parent permissions, but cannot take ownership actions reserved for the primary parent.
+- Parents/authorized guardians may see the full conversation associated with a flagged safety report; ordinary private conversations remain private.
+- Public profiles are discoverable only to signed-in ChatByKarnav users.
+- Username changes are unlimited.
+- A guardian becomes primary only after the required parent-contact verification flow.
+- Moderation evidence is retained for one year after account deletion.
+- Parent controls should include preset daily usage limits, immediate suspension, viewing/blocking contacts, safety alerts, login/activity history, PDF export, and a 24-hour consent link for registration.
+- Do not add bedtime blocking, extension requests, child notifications for Guardian changes, or a child-to-Guardian reporting channel; these were excluded in the earlier decisions.
+
+This portal is not implemented by the current PR. Its authorization model must support multiple children per parent and must not expose ordinary private messages.
+
 ## Still required before unrestricted child use
 
 - Parent/guardian portal: a separately authenticated guardian session, child account overview, account pause/recovery controls, contact and notification settings, and auditable consent/authorization. A verified email address alone proves inbox access, not adult identity or legal authority.
