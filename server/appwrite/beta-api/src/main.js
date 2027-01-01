@@ -1047,7 +1047,7 @@ export default async ({ req, res, log, error }) => {
       const data = { uid: currentUser.$id, name: cleanText(currentUser.name || 'Member', 100), mediaUrl: '', caption };
       const permissions = ['read("users")', `update("user:${currentUser.$id}")`, `delete("user:${currentUser.$id}")`];
       const row = existing
-        ? await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'statuses', rowId, data })
+        ? await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'statuses', rowId, data, permissions })
         : await tables.createRow({ databaseId: DATABASE_ID, tableId: 'statuses', rowId, data, permissions });
       return json(res, 200, { ok: true, status: { id: row.$id, caption: row.caption } });
     }
@@ -1080,11 +1080,17 @@ export default async ({ req, res, log, error }) => {
         data: { caller: currentUser.$id, receiver, offer: JSON.stringify(parsedOffer), answer: '', status: 'ringing' },
         permissions: callRowPermissions(currentUser.$id, receiver)
       });
+      const receiverUser = await users.get(receiver).catch(() => null);
+      if (!receiverUser) {
+        await tables.deleteRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: call.$id }).catch(() => {});
+        return json(res, 404, { ok: false, error: 'The other account could not be found.' });
+      }
       const logRow = await tables.createRow({
         databaseId: DATABASE_ID, tableId: 'call_logs', rowId: ID.unique(),
-        data: { caller: currentUser.$id, callerName: cleanText(currentUser.name || 'Member', 100), receiver, receiverName: cleanText(body.receiverName || 'Peer', 100), participants: [currentUser.$id, receiver], type: withVideo ? 'video' : 'voice', status: 'missed', chatId: conversationId },
+        data: { caller: currentUser.$id, callerName: cleanText(currentUser.name || 'Member', 100), receiver, receiverName: cleanText(receiverUser.name || 'Peer', 100), participants: [currentUser.$id, receiver], type: withVideo ? 'video' : 'voice', status: 'missed', chatId: conversationId },
         permissions: callLogPermissions(currentUser.$id, receiver)
       }).catch(() => null);
+      if (logRow) await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: call.$id, data: { logId: logRow.$id } });
       return json(res, 200, { ok: true, callId: call.$id, logId: logRow?.$id || null });
     }
 
@@ -1098,6 +1104,7 @@ export default async ({ req, res, log, error }) => {
       try { parsed = JSON.parse(answer); } catch { return json(res, 400, { ok: false, error: 'The call answer is invalid.' }); }
       if (parsed.type !== 'answer' || typeof parsed.sdp !== 'string' || parsed.sdp.length > 25000) return json(res, 400, { ok: false, error: 'The call answer is invalid.' });
       await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId, data: { answer: JSON.stringify({ type: parsed.type, sdp: parsed.sdp }), status: 'connected' } });
+      if (call.logId) await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'call_logs', rowId: call.logId, data: { status: 'answered' } }).catch(() => {});
       return json(res, 200, { ok: true });
     }
 
@@ -1107,6 +1114,7 @@ export default async ({ req, res, log, error }) => {
       const call = await tables.getRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId }).catch(() => null);
       if (!call || ![call.caller, call.receiver].includes(currentUser.$id)) return json(res, 403, { ok: false, error: 'This account is not a participant in the call.' });
       if (call.status !== 'ended') await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'calls', rowId: callId, data: { status: 'ended' } });
+      if (call.logId) await tables.updateRow({ databaseId: DATABASE_ID, tableId: 'call_logs', rowId: call.logId, data: { status: call.status === 'connected' ? 'ended' : 'missed' } }).catch(() => {});
       return json(res, 200, { ok: true });
     }
 
