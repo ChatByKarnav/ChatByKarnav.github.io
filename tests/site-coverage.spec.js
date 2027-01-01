@@ -91,6 +91,17 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
   });
 
+  test('PassByKarnav passport and ecosystem dashboard are present in source', async () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'pass', 'index.html'), 'utf8');
+    const app = fs.readFileSync(path.join(__dirname, '..', 'pass', 'js', 'app.js'), 'utf8');
+    expect(source).toContain('id="passportPrintArea"');
+    expect(source).toContain('id="printPassport"');
+    expect(source).toContain('href="https://chatbykarnav.github.io/play/"');
+    expect(source).toContain('href="https://chatbykarnav.github.io/pass/"');
+    expect(app).toContain("window.print()");
+    expect(app).toContain("formatMemberSince(user.createdAt)");
+  });
+
   test('all four CBK logo switchers link to PassByKarnav', async ({ page }) => {
     await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
     const switchers = page.locator('.ecosystem-switcher');
