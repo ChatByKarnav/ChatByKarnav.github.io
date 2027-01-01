@@ -27,6 +27,7 @@
       <label class="sr-only" for="searchInput">Search games</label>
       <input id="searchInput" type="search" placeholder="Search 100 games..." autocomplete="off" />
       <span id="statsPill" class="stats-pill">Lvl 1 • 0 XP</span>
+      <button id="xpShopBtn" type="button">⭐ XP Shop</button>
       <button id="accountBtn" type="button">Sign in</button>
       <button id="themeBtn" type="button" aria-label="Switch colour theme">Theme</button>
     </div>
@@ -64,6 +65,7 @@
     </div>
   </div>
 
+  <div id="xpShopDialog" class="xp-shop-backdrop" hidden><section class="xp-shop-panel" role="dialog" aria-modal="true" aria-labelledby="xpShopTitle"><div class="xp-shop-heading"><h2 id="xpShopTitle">⭐ PBK XP Rewards</h2><button id="closeXpShop" type="button">Close</button></div><p id="xpShopBalance" class="xp-shop-balance"></p><p class="xp-shop-copy">Spend XP on exclusive titles, badges, frames, themes, stickers and avatars. Lifetime XP and your level never decrease when you spend.</p><div id="xpShopItems" class="xp-shop-grid"></div><section class="xp-convert"><h3>Convert XP to Gems</h3><p>100 XP = 1 Gem. Conversion is one-way and uses spendable XP.</p><label for="xpConvertAmount">XP amount</label><input id="xpConvertAmount" type="number" min="100" max="10000" step="100" value="100"><button id="xpConvertBtn" type="button" class="primary">Convert to Gems</button></section><p id="xpShopStatus" role="status" aria-live="polite"></p></section></div>
   <footer class="play-footer">
     <span>PlayByKarnav · Part of the BYKarnav ecosystem</span>
     <a href="https://chatbykarnav.github.io/">ChatByKarnav home</a>
