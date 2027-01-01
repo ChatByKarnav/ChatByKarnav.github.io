@@ -91,11 +91,43 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
   });
 
-  test('all four CBK logo switchers link to PassByKarnav', async ({ page }) => {
+  test('PassByKarnav passport and ecosystem dashboard are present in source', async () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'pass', 'index.html'), 'utf8');
+    const app = fs.readFileSync(path.join(__dirname, '..', 'pass', 'js', 'app.js'), 'utf8');
+    expect(source).toContain('id="passportPrintArea"');
+    expect(source).toContain('id="printPassport"');
+    expect(source).toContain('href="https://chatbykarnav.github.io/play/"');
+    expect(source).toContain('href="https://chatbykarnav.github.io/pass/"');
+    expect(app).toContain("window.print()");
+    expect(app).toContain("formatMemberSince(user.createdAt)");
+  });
+
+  test('all four CBK logo switchers highlight and link to PassByKarnav', async ({ page }) => {
     await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
     const switchers = page.locator('.ecosystem-switcher');
     await expect(switchers).toHaveCount(4);
     await expect(page.locator('.ecosystem-switcher a[href="./pass/"]')).toHaveCount(4);
+    await expect(page.locator('.ecosystem-switcher a[href="./pass/"]').first()).toContainText('PassByKarnav');
+  });
+
+  test('PBK ecosystem switcher prominently links to PassByKarnav', async ({ page }) => {
+    await page.goto('http://127.0.0.1:4173/play/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.ecosystem-switcher a[href="https://chatbykarnav.github.io/pass/"]')).toContainText('PassByKarnav');
+  });
+
+  test('Pass dashboard explains and highlights its own ecosystem identity', async ({ page }) => {
+    await page.goto('http://127.0.0.1:4173/pass/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.pass-current')).toContainText('PassByKarnav');
+    await expect(page.locator('.pass-self-card')).toContainText('Your BKE identity');
+  });
+
+  test('admin ecosystem controls preserve protected owner safeguards', async () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'), 'utf8');
+    const controls = fs.readFileSync(path.join(__dirname, '..', 'admin', 'ecosystem-admin.js'), 'utf8');
+    expect(source).toContain('6b1e3e93003ac252ea72');
+    expect(source).toContain('ecosystem-admin.js');
+    expect(controls).toContain("admin.ai.status");
+    expect(controls).toContain("admin.stats");
   });
 
   test('admin portal persists its signed session token without storing credentials', async () => {
