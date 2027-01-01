@@ -91,15 +91,13 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
   });
 
-  test('PassByKarnav passport and ecosystem dashboard are present in source', async () => {
+  test('PassByKarnav identity dashboard and shared sign-in are present in source', async () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'pass', 'index.html'), 'utf8');
     const app = fs.readFileSync(path.join(__dirname, '..', 'pass', 'js', 'app.js'), 'utf8');
-    expect(source).toContain('id="passportPrintArea"');
-    expect(source).toContain('id="printPassport"');
-    expect(source).toContain('href="https://chatbykarnav.github.io/play/"');
-    expect(source).toContain('href="https://chatbykarnav.github.io/pass/"');
-    expect(app).toContain("window.print()");
-    expect(app).toContain("formatMemberSince(user.createdAt)");
+    expect(source).toContain('id="signedOut"');
+    expect(source).toContain('id="dashboard"');
+    expect(source).toContain('Use your existing CBK account');
+    expect(app).toContain('signIn($(\'identifier\').value, $(\'password\').value)');
   });
 
   test('all four CBK logo switchers highlight and link to PassByKarnav', async ({ page }) => {
