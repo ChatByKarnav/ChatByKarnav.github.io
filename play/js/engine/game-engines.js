@@ -279,24 +279,43 @@ export function mountGame(container, game, onScore) {
         const ni = nr * n + nc; [arr[z], arr[ni]] = [arr[ni], arr[z]];
       }
       let moves = 0;
+      const moveTile = (i) => {
+        const z = arr.indexOf(0);
+        if (Math.abs(Math.floor(i / n) - Math.floor(z / n)) + Math.abs((i % n) - (z % n)) !== 1) return;
+        [arr[i], arr[z]] = [arr[z], arr[i]];
+        moves++;
+        render();
+        const won = arr.slice(0, -1).every((x, idx) => x === idx + 1);
+        if (won) { const sc = Math.max(50, 250 - moves * 2); finish(sc); hud.textContent = `Solved in ${moves} moves!`; }
+      };
+      const onSlideKey = (ev) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+        const z = arr.indexOf(0);
+        const zr = Math.floor(z / n), zc = z % n;
+        const key = ev.key.toLowerCase();
+        let tile = -1;
+        if (key === 'arrowleft') tile = zr * n + zc + 1;
+        else if (key === 'arrowright') tile = zr * n + zc - 1;
+        else if (key === 'arrowup') tile = (zr + 1) * n + zc;
+        else if (key === 'arrowdown') tile = (zr - 1) * n + zc;
+        else return;
+        ev.preventDefault();
+        if (tile >= 0 && tile < arr.length) moveTile(tile);
+      };
+      window.addEventListener('keydown', onSlideKey);
       const render = () => {
         grid.innerHTML = '';
         arr.forEach((v, i) => {
           const b = document.createElement('div'); b.className = 'board-cell'; b.style.height = '62px'; b.textContent = v || '';
           if (v === 0) b.style.opacity = '0.25';
-          b.onclick = () => {
-            const z = arr.indexOf(0);
-            if (Math.abs(Math.floor(i / n) - Math.floor(z / n)) + Math.abs((i % n) - (z % n)) === 1) {
-              [arr[i], arr[z]] = [arr[z], arr[i]]; moves++; render();
-              const won = arr.slice(0, -1).every((x, idx) => x === idx + 1);
-              if (won) { const sc = Math.max(50, 250 - moves * 2); finish(sc); hud.textContent = `Solved in ${moves} moves!`; }
-            }
-          };
+          b.onclick = () => moveTile(i);
           grid.appendChild(b);
         });
         hud.textContent = `Moves: ${moves}`;
       };
       render();
+      instr.textContent += ' Use the arrow keys to slide tiles, or click a tile next to the empty space.';
+      cleanup = () => window.removeEventListener('keydown', onSlideKey);
     } else {
       let state = Array.from({ length: n * n }, () => Math.random() > 0.5);
       let moves = 0;
