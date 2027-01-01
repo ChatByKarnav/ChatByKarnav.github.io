@@ -109,6 +109,29 @@ test.describe('ChatByKarnav website coverage', () => {
     await expect(page.locator('.ecosystem-switcher a[href="./pass/"]')).toHaveCount(4);
   });
 
+  test('PBK ecosystem menu highlights PassByKarnav', async ({ page }) => {
+    await page.goto(new URL('/play/', MAIN_URL).toString(), { waitUntil: 'domcontentloaded' });
+    const link = page.locator('.ecosystem-menu a.pass-ecosystem-link');
+    await expect(link).toContainText('PassByKarnav');
+    await expect(link).toHaveAttribute('href', 'https://chatbykarnav.github.io/pass/');
+  });
+
+  test('PassByKarnav is highlighted as the active ecosystem destination', async ({ page }) => {
+    await page.goto(new URL('/pass/', MAIN_URL).toString(), { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.pass-current')).toContainText('PassByKarnav');
+    await expect(page.locator('.pass-discovery-strip')).toContainText('Your BKE identity starts here');
+    await expect(page.locator('.current-app[aria-current="page"]')).toContainText('PassByKarnav');
+  });
+
+  test('admin ecosystem controls preserve protected owner safeguards', async () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'), 'utf8');
+    const controls = fs.readFileSync(path.join(__dirname, '..', 'admin', 'ecosystem-admin.js'), 'utf8');
+    expect(source).toContain('6b1e3e93003ac252ea72');
+    expect(source).toContain('ecosystem-admin.js');
+    expect(controls).toContain("admin.ai.status");
+    expect(controls).toContain("admin.stats");
+  });
+
   test('admin portal persists its signed session token without storing credentials', async () => {
     // Inspect the checked-out PR source, not the currently deployed GitHub Pages site.
     const source = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'), 'utf8');
