@@ -37,6 +37,7 @@ The next parent-control implementation must preserve the owner's previous produc
 - Guardians receive nearly all parent permissions, but cannot take ownership actions reserved for the primary parent.
 - Parents/authorized guardians may see the full conversation associated with a flagged safety report; ordinary private conversations remain private.
 - Public profiles are discoverable only to signed-in ChatByKarnav users.
+- Public profiles are discoverable only to signed-in ChatByKarnav users.
 - Username changes are unlimited.
 - A guardian becomes primary only after the required parent-contact verification flow.
 - Moderation evidence is retained for one year after account deletion.
