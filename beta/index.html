@@ -2793,12 +2793,12 @@
     $('save-status').addEventListener('click', async () => {
       const caption = $('status-input').value.trim();
       if (!caption) return;
-      await upsertDoc(DB_ID, 'statuses', user.$id, {
-        uid: user.$id,
-        name: profile.name || 'Member',
-        mediaUrl: '',
-        caption
-      });
+      try {
+        await requestBetaApi({ action: 'status.post', caption });
+      } catch (statusError) {
+        showToast(statusError.message || 'Could not post status.');
+        return;
+      }
       $('status-input').value = ''; $('status-modal').classList.add('hidden');
       loadStatuses(); showToast('Status posted for 24h!');
     });
@@ -3110,28 +3110,16 @@
         await pc.setLocalDescription(offer);
         await waitIceComplete(pc);
 
-        const callDoc = await awDb.createDocument(DB_ID, 'calls', ID.unique(), {
-          caller: user.$id,
-          receiver: activePeer.uid,
-          offer: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type, withVideo, callerName: profile.name || 'Member' }),
-          answer: '',
-          status: 'ringing'
-        }, callPermissions(user.$id, activePeer.uid));
-        activeCallId = callDoc.$id;
-
-
-        const logDoc = await awDb.createDocument(DB_ID, 'call_logs', ID.unique(), {
-          caller: user.$id,
-          callerName: profile.name || 'User',
+        const callResult = await requestBetaApi({
+          action: 'call.start',
+          conversationId: active,
           receiver: activePeer.uid,
           receiverName: activePeer.name || 'Peer',
-          participants: [user.$id, activePeer.uid],
-          type: withVideo ? 'video' : 'voice',
-          status: 'missed',
-          chatId: active
-        }, logPermissions([user.$id, activePeer.uid], user.$id)).catch(() => null);
-
-        window._activeLogId = logDoc?.$id || null;
+          offer: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type }),
+          withVideo
+        });
+        activeCallId = callResult.callId;
+        window._activeLogId = callResult.logId || null;
       }
 
       async function answerCall(callDoc) {
@@ -3149,16 +3137,17 @@
         await pc.setLocalDescription(answer);
         await waitIceComplete(pc);
 
-        await awDb.updateDocument(DB_ID, 'calls', activeCallId, {
-          answer: JSON.stringify({ type: pc.localDescription.type, sdp: pc.localDescription.sdp }),
-          status: 'connected'
+        await requestBetaApi({
+          action: 'call.answer',
+          callId: activeCallId,
+          answer: JSON.stringify({ type: pc.localDescription.type, sdp: pc.localDescription.sdp })
         });
       }
 
       async function hangUp(notify = true) {
         stopRingtone();
         if (notify && activeCallId) {
-          awDb.updateDocument(DB_ID, 'calls', activeCallId, { status: 'ended' }).catch(() => {});
+          requestBetaApi({ action: 'call.end', callId: activeCallId }).catch(() => {});
         }
         if (pc) { pc.close(); pc = null; }
         if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
@@ -3185,7 +3174,7 @@
           await pc.setRemoteDescription(new RTCSessionDescription(ans));
           document.getElementById('call-status').textContent = 'Connected';
           if (window._activeLogId) {
-            awDb.updateDocument(DB_ID, 'call_logs', window._activeLogId, { status: 'answered' }).catch(() => {});
+            requestBetaApi({ action: 'call.log.update', logId: window._activeLogId, status: 'answered' }).catch(() => {});
           }
         } else if (data.$id === activeCallId && data.status === 'ended') {
           hangUp(false);
