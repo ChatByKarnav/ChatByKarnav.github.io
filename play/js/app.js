@@ -1,6 +1,7 @@
 import { GAMES } from './games-catalog.js';
 import { mountGame } from './engine/game-engines.js';
 import { getProgress, toggleFavorite, setProgressUser } from './appwrite/game-data-adapter.js';
+import { loadXpProgress, getXpShop, buyXpReward, convertXpToGems } from './appwrite/xp-adapter.js';
 import { getCurrentUser, signIn, signOut } from './appwrite/auth-adapter.js';
 
 const CATEGORIES = ['All', 'Favorites', 'Arcade and action', 'Puzzle and logic', 'Board and strategy', 'Word and educational', 'Creative and building', 'Multiplayer party'];
@@ -50,6 +51,7 @@ authForm.addEventListener('submit', async (event) => {
   try {
     currentUser = await signIn(document.getElementById('authIdentifier').value, document.getElementById('authPassword').value);
     setProgressUser(currentUser.uid);
+    await loadXpProgress();
     authDialog.hidden = true; authForm.reset(); authStatus.textContent = '';
     renderAccount(); renderStats(); renderGrid();
   } catch (error) {
@@ -60,7 +62,7 @@ authForm.addEventListener('submit', async (event) => {
 
 function renderStats() {
   const p = getProgress();
-  statsEl.textContent = `Lvl ${p.level} • ${p.xp} XP • ${GAMES.length} Games`;
+  statsEl.textContent = `Lvl ${p.level} • ${p.xp} XP • ${p.spendableXp} spendable • ${GAMES.length} Games`;
 }
 
 function renderCategories() {
@@ -121,6 +123,19 @@ function openGame(g) {
   unmountCurrent = mountGame(modalBody, g, () => { renderStats(); renderGrid(); });
 }
 
+
+async function openXpShop(){
+ if(!currentUser){showAuth('Sign in to view your XP wallet and rewards.');return;}
+ const dialog=document.getElementById('xpShopDialog'),status=document.getElementById('xpShopStatus'),itemsEl=document.getElementById('xpShopItems'),balance=document.getElementById('xpShopBalance');
+ dialog.hidden=false;status.textContent='Loading rewards…';
+ try{const data=await getXpShop();balance.textContent=data.unlimited?'Administrator: unlimited XP shop access':`Lifetime XP: ${data.lifetimeXp} · Spendable XP: ${data.spendableXp} · 100 XP = 1 Gem`;itemsEl.innerHTML='';
+ data.items.forEach(item=>{const owned=data.owned.includes(item.id),card=document.createElement('article');card.className='xp-reward-card';const title=document.createElement('strong');title.textContent=item.title;const meta=document.createElement('small');meta.textContent=item.category+' · '+item.cost+' XP';const desc=document.createElement('p');desc.textContent=item.description;const btn=document.createElement('button');btn.type='button';btn.textContent=owned?'Owned':(data.unlimited?'Unlock free':'Unlock · '+item.cost+' XP');btn.disabled=owned||(!data.unlimited&&data.spendableXp<item.cost);btn.onclick=async()=>{btn.disabled=true;try{await buyXpReward(item.id);await loadXpProgress();await openXpShop();renderStats();}catch(e){status.textContent=e.message||'Purchase failed.';btn.disabled=false;}};card.append(title,meta,desc,btn);itemsEl.appendChild(card);});status.textContent='';
+ }catch(e){status.textContent=e.message||'Could not load XP rewards.';}
+}
+document.getElementById('xpShopBtn').onclick=openXpShop;
+document.getElementById('closeXpShop').onclick=()=>{document.getElementById('xpShopDialog').hidden=true;};
+document.getElementById('xpConvertBtn').onclick=async()=>{const amount=Number(document.getElementById('xpConvertAmount').value),status=document.getElementById('xpShopStatus');try{const r=await convertXpToGems(amount);status.textContent=`Converted ${r.convertedXp} XP into ${r.gemsEarned} Gems.`;await loadXpProgress();renderStats();await openXpShop();}catch(e){status.textContent=e.message||'Conversion failed.';}};
+
 function closeGame() {
   if (unmountCurrent) { unmountCurrent(); unmountCurrent = null; }
   modal.classList.remove('open');
@@ -150,6 +165,7 @@ if ('serviceWorker' in navigator) {
 try {
   currentUser = await getCurrentUser();
   setProgressUser(currentUser?.uid || '');
+  if (currentUser) await loadXpProgress();
 } catch (error) {
   console.warn('Appwrite session could not be checked:', error);
   authStatus.textContent = 'Could not connect to Appwrite. You can still browse games and retry sign-in.';
