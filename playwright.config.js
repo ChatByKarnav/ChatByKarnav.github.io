@@ -13,7 +13,13 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure'
   },
-  webServer: {\n    command: 'python3 -m http.server 4173 --bind 127.0.0.1',\n    url: 'http://127.0.0.1:4173/',\n    reuseExistingServer: !process.env.CI,\n    timeout: 30_000\n  },\n  projects: [
+  webServer: {
+    command: 'python3 -m http.server 4173 --bind 127.0.0.1',
+    url: 'http://127.0.0.1:4173/',
+    reuseExistingServer: !process.env.CI,
+    timeout: 30_000
+  },
+  projects: [
     { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'chromium-mobile', use: { ...devices['Pixel 7'] } }
   ]
