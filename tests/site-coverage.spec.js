@@ -2,7 +2,15 @@ const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const MAIN_URL = process.env.CBK_BASE_URL || 'https://chatbykarnav.github.io/';
+const MAIN_URL = process.env.CBK_BASE_URL || 'http://127.0.0.1:4173/';
+
+async function openAuthScreen(page) {
+  await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+  const continueButton = page.locator('#welcome-continue');
+  if (await continueButton.isVisible()) await continueButton.click();
+  await expect(page.locator('#login')).toBeVisible();
+  await expect(page.locator('.auth-toggle')).toBeVisible();
+}
 
 test.describe('ChatByKarnav website coverage', () => {
   test('public entry points load successfully', async ({ page }) => {
@@ -10,7 +18,9 @@ test.describe('ChatByKarnav website coverage', () => {
       { path: '/', label: 'Main website' },
       { path: '/beta/', label: 'Beta website' },
       { path: '/admin/', label: 'Admin portal' },
-      { path: '/avatar-studio/', label: 'Avatar Studio' }
+      { path: '/avatar-studio/', label: 'Avatar Studio' },
+      { path: '/play/', label: 'PlayByKarnav' },
+      { path: '/pass/', label: 'PassByKarnav' }
     ];
 
     for (const route of routes) {
@@ -32,11 +42,9 @@ test.describe('ChatByKarnav website coverage', () => {
   });
 
   test('child account sign-up fields appear without submitting or creating an account', async ({ page }) => {
-    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
-    const continueButton = page.locator('#welcome-continue');
-    if (await continueButton.isVisible()) await continueButton.click();
-
+    await openAuthScreen(page);
     await expect(page.locator('#auth-form')).toBeVisible();
+    await expect(page.locator('.auth-toggle [data-mode="signup"]')).toBeVisible();
     await page.locator('.auth-toggle [data-mode="signup"]').click();
 
     await expect(page.locator('#account-kind-field')).toBeVisible();
@@ -52,10 +60,7 @@ test.describe('ChatByKarnav website coverage', () => {
 
 
   test('child sign-up validates username, parent email and password without creating an account', async ({ page }) => {
-    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
-    const continueButton = page.locator('#welcome-continue');
-    if (await continueButton.isVisible()) await continueButton.click();
-
+    await openAuthScreen(page);
     await page.locator('.auth-toggle [data-mode="signup"]').click();
     await page.locator('#account-kind').selectOption('child');
 
@@ -79,14 +84,18 @@ test.describe('ChatByKarnav website coverage', () => {
   });
 
   test('sign-in rejects a short password before attempting authentication', async ({ page }) => {
-    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
-    const continueButton = page.locator('#welcome-continue');
-    if (await continueButton.isVisible()) await continueButton.click();
-
+    await openAuthScreen(page);
     await page.locator('#auth-email').fill('test@example.com');
     await page.locator('#password').fill('short');
     await page.locator('#auth-submit').click();
     await expect(page.locator('#auth-status')).toContainText(/password must be at least 8 characters/i);
+  });
+
+  test('all four CBK logo switchers link to PassByKarnav', async ({ page }) => {
+    await page.goto(MAIN_URL, { waitUntil: 'domcontentloaded' });
+    const switchers = page.locator('.ecosystem-switcher');
+    await expect(switchers).toHaveCount(4);
+    await expect(page.locator('.ecosystem-switcher a[href="./pass/"]')).toHaveCount(4);
   });
 
   test('admin portal persists its signed session token without storing credentials', async () => {
