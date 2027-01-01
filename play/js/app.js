@@ -35,7 +35,7 @@ function showAuth(message = '') {
 
 accountBtn.onclick = async () => {
   if (!currentUser) { showAuth(); return; }
-  if (!confirm('Sign out of BYKarnav Play? This also signs out this shared Appwrite session in this browser.')) return;
+  if (!confirm('Sign out of PlayByKarnav? This also signs out this shared Appwrite session in this browser.')) return;
   try {
     await signOut(); currentUser = null; setProgressUser('');
     renderAccount(); renderStats(); renderGrid();
