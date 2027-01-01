@@ -1,4 +1,4 @@
-# BYKarnav Play
+# PlayByKarnav
 
 A standalone, installable game experience in the BYKarnav ecosystem. It is served from `/play/` in the ChatByKarnav GitHub Pages site and keeps its code, UI, and local progress separate from CBK messaging.
 
@@ -28,7 +28,7 @@ The frontend uses the existing CBK Appwrite endpoint and project for Auth only. 
 
 ## Existing ChatByKarnav account sign-in
 
-BYKarnav Play uses the existing ChatByKarnav Appwrite project and Auth accounts. It does not create a separate gaming account or create/modify any Appwrite resources. Sign in with your CBK email and password; child accounts can use their CBK username and password. Child usernames are converted locally to the same deterministic `.invalid` email format used by CBK.
+PlayByKarnav uses the existing ChatByKarnav Appwrite project and Auth accounts. It does not create a separate gaming account or create/modify any Appwrite resources. Sign in with your CBK email and password; child accounts can use their CBK username and password. Child usernames are converted locally to the same deterministic `.invalid` email format used by CBK.
 
 The Appwrite project ID is a public client configuration value, not a secret. No API key or server secret is included. The app uses Appwrite Auth only; gaming progress remains local and is namespaced by the authenticated Appwrite user ID. New account registration, password recovery, and gaming database synchronization are not included in this phase.
 
