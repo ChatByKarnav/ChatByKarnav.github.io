@@ -7,6 +7,7 @@
 - Child registration, parent-verification resend, and child recovery endpoints use a durable Appwrite-backed request-event ledger. The ledger stores HMAC-derived request buckets, action labels, and timestamps, not raw IP addresses or parent emails.
 - Message moderation normalization now covers additional Unicode lookalikes and obfuscation. Explicit sexual solicitation is blocked; grooming-style secrecy and personal-information requests are flagged for administrator review.
 - Focused Node tests cover normalization, grooming flags, sexual solicitation, bullying/threats, and benign conversation.
+- Attachment sends are capped at 20 MB in both the client and message function, matching the Appwrite antivirus scanning threshold; the bucket's configured maximum must also be reduced from 50 MB to 20 MB during rollout.
 
 ## Appwrite schema created
 
@@ -23,8 +24,10 @@ The event ledger is private to server-key operations. Its rows should be retaine
 1. Run the focused moderation tests and the repository's browser tests.
 2. Deploy the updated existing `beta-api` and `create-private-chat` function sources; do not create replacement functions.
 3. Verify status posting and two-account voice/video call flows, including invalid participant attempts and child-account parent-verification gates.
-4. Only after the new function versions are live, remove table-level `create("users")` from `statuses`, `calls`, and `call_logs`. Preserve row security and all existing row permissions. Do not remove those grants before deployment, because the currently deployed frontend still uses direct writes.
-5. Confirm normal status, call, call-history, and message flows before considering the rollout complete.
+4. Reduce the Chat Media bucket maximum from 50 MB to 20 MB (the client and server already enforce 20 MB in this change), keeping the existing extension allowlist, file security, and antivirus scanning enabled.
+5. Only after the new function versions are live, remove table-level `create("users")` from `statuses`, `calls`, and `call_logs`. Preserve row security and all existing row permissions. Do not remove those grants before deployment, because the currently deployed frontend still uses direct writes.
+6. Review existing `calls`, `call_logs`, and `statuses` rows and remove direct `update(...)` grants only after confirming the new server-side write paths are live. Preserve each row's read access and any explicitly required owner delete access.
+7. Confirm normal status, call, call-history, and message flows before considering the rollout complete.
 
 ## Still required before unrestricted child use
 
