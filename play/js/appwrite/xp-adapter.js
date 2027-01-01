@@ -8,7 +8,7 @@ async function request(payload){
  const execution=await response.json();if(!response.ok)throw new Error(execution.message||'PBK XP service could not be reached.');
  let result={};try{result=JSON.parse(execution.responseBody||'{}')}catch{throw new Error('PBK XP service returned an unreadable response.')}
  if(execution.responseStatusCode<200||execution.responseStatusCode>=300||!result.ok)throw new Error(result.error||'PBK XP request failed.');
- if(Number.isFinite(Number(result.lifetimeXp))){latest={...latest,lifetimeXp:Number(result.lifetimeXp),spendableXp:Number(result.spendableXp)||0,level:Number(result.level)||1,gemsPerConversion:Number(result.gemsPerConversion)||100};setServerXp(latest);}
+ if(Number.isFinite(Number(result.lifetimeXp))){latest={...latest,lifetimeXp:Number(result.lifetimeXp),spendableXp:Number(result.spendableXp)||0,level:Number(result.level)||Math.floor(Number(result.lifetimeXp||0)/250)+1,gemsPerConversion:Number(result.gemsPerConversion)||100};setServerXp(latest);}
  return result;
 }
 export async function loadXpProgress(){const r=await request({action:'xp.progress'});return {...latest,unlimited:!!r.unlimited};}
