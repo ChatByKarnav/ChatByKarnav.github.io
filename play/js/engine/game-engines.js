@@ -19,6 +19,9 @@ export function mountGame(container, game, onScore) {
   stage.style.flexDirection = 'column';
   stage.style.alignItems = 'center';
   stage.style.gap = '10px';
+  stage.tabIndex = -1;
+  stage.setAttribute('aria-label', `${game.title} game area. Use the keyboard controls described below.`);
+  stage.style.outline = 'none';
   const instr = document.createElement('div');
   instr.className = 'game-instructions';
   instr.textContent = game.desc;
@@ -42,12 +45,13 @@ export function mountGame(container, game, onScore) {
     const { c, ctx } = makeCanvas(400, 320);
     let px = 180, pw = 46, score = 0, lives = 3, alive = true, items = [], keys = {};
     const onKey = (ev, d) => {
+      if (ev.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       const key = ev.key.toLowerCase();
-      if (['arrowleft', 'arrowright'].includes(key) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) ev.preventDefault();
-      keys[key] = d;
+      if (['arrowleft', 'arrowright'].includes(key)) ev.preventDefault();
+      if (['arrowleft', 'arrowright', 'a', 'd'].includes(key)) keys[key] = d;
     };
     const kd = (ev) => onKey(ev, true), ku = (ev) => onKey(ev, false);
-    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    document.addEventListener('keydown', kd, true); document.addEventListener('keyup', ku, true);
     const onMove = (ev) => {
       const r = c.getBoundingClientRect();
       const x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
@@ -88,7 +92,7 @@ export function mountGame(container, game, onScore) {
       raf = requestAnimationFrame(loop);
     }
     loop();
-    cleanup = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
+    cleanup = () => { alive = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd, true); document.removeEventListener('keyup', ku, true); };
   }
 
   else if (e === 'SNAKE') {
@@ -96,7 +100,7 @@ export function mountGame(container, game, onScore) {
     const sz = 16, cols = 20;
     let snake = [{ x: 10, y: 10 }], dir = { x: 1, y: 0 }, food = { x: 14, y: 10 }, score = 0, alive = true;
     const kd = (ev) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+      if (ev.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       const key = ev.key.toLowerCase();
       if (key.startsWith('arrow')) ev.preventDefault();
       if ((key === 'arrowup' || key === 'w') && dir.y === 0) dir = { x: 0, y: -1 };
@@ -104,7 +108,7 @@ export function mountGame(container, game, onScore) {
       if ((key === 'arrowleft' || key === 'a') && dir.x === 0) dir = { x: -1, y: 0 };
       if ((key === 'arrowright' || key === 'd') && dir.x === 0) dir = { x: 1, y: 0 };
     };
-    window.addEventListener('keydown', kd);
+    document.addEventListener('keydown', kd, true);
     const tc = document.createElement('div'); tc.className = 'touch-controls';
     [['⬆️', { x: 0, y: -1 }], ['⬅️', { x: -1, y: 0 }], ['⬇️', { x: 0, y: 1 }], ['➡️', { x: 1, y: 0 }]].forEach(([lbl, d]) => {
       const b = document.createElement('button'); b.textContent = lbl; b.onclick = () => { if (dir.x !== -d.x || dir.y !== -d.y) dir = d; }; tc.appendChild(b);
@@ -129,7 +133,7 @@ export function mountGame(container, game, onScore) {
       snake.forEach((s) => ctx.fillRect(s.x * sz + 1, s.y * sz + 1, sz - 2, sz - 2));
       hud.textContent = `Score: ${score}`;
     }, cfg.tick || 130);
-    cleanup = () => { alive = false; clearInterval(timer); window.removeEventListener('keydown', kd); };
+    cleanup = () => { alive = false; clearInterval(timer); document.removeEventListener('keydown', kd, true); };
   }
 
   else if (e === 'PONG' || e === 'BREAKOUT') {
@@ -137,14 +141,14 @@ export function mountGame(container, game, onScore) {
     let px = 155, pw = cfg.paddleW || 90, bx = 200, by = 180, dx = (cfg.speed || 4.2) * 0.7, dy = -(cfg.speed || 4.2);
     let score = 0, alive = true, bricks = [], keys = {};
     const keyDown = (ev) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+      if (ev.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       const key = ev.key.toLowerCase();
       if (['arrowleft', 'arrowright'].includes(key)) ev.preventDefault();
       keys[key] = true;
     };
     const keyUp = (ev) => { keys[ev.key.toLowerCase()] = false; };
-    window.addEventListener('keydown', keyDown);
-    window.addEventListener('keyup', keyUp);
+    document.addEventListener('keydown', keyDown, true);
+    document.addEventListener('keyup', keyUp, true);
     if (e === 'BREAKOUT') {
       const rows = cfg.rows || 4, cols = cfg.cols || 7;
       for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
@@ -181,7 +185,7 @@ export function mountGame(container, game, onScore) {
       raf = requestAnimationFrame(loop);
     }
     loop();
-    cleanup = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); };
+    cleanup = () => { alive = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', keyDown, true); document.removeEventListener('keyup', keyUp, true); };
   }
 
   else if (e === 'CLICKER') {
@@ -302,7 +306,7 @@ export function mountGame(container, game, onScore) {
         ev.preventDefault();
         if (tile >= 0 && tile < arr.length) moveTile(tile);
       };
-      window.addEventListener('keydown', onSlideKey);
+      document.addEventListener('keydown', onSlideKey, true);
       const render = () => {
         grid.innerHTML = '';
         arr.forEach((v, i) => {
@@ -315,7 +319,7 @@ export function mountGame(container, game, onScore) {
       };
       render();
       instr.textContent += ' Use the arrow keys to slide tiles, or click a tile next to the empty space.';
-      cleanup = () => window.removeEventListener('keydown', onSlideKey);
+      cleanup = () => document.removeEventListener('keydown', onSlideKey, true);
     } else {
       let state = Array.from({ length: n * n }, () => Math.random() > 0.5);
       let moves = 0;
