@@ -3119,7 +3119,6 @@
           withVideo
         });
         activeCallId = callResult.callId;
-        window._activeLogId = callResult.logId || null;
       }
 
       async function answerCall(callDoc) {
@@ -3173,9 +3172,6 @@
           const ans = JSON.parse(data.answer);
           await pc.setRemoteDescription(new RTCSessionDescription(ans));
           document.getElementById('call-status').textContent = 'Connected';
-          if (window._activeLogId) {
-            requestBetaApi({ action: 'call.log.update', logId: window._activeLogId, status: 'answered' }).catch(() => {});
-          }
         } else if (data.$id === activeCallId && data.status === 'ended') {
           hangUp(false);
         }
