@@ -39,7 +39,11 @@ export function mountGame(container, game, onScore) {
   if (e === 'DODGE' || e === 'CATCH') {
     const { c, ctx } = makeCanvas(400, 320);
     let px = 180, pw = 46, score = 0, lives = 3, alive = true, items = [], keys = {};
-    const onKey = (ev, d) => { keys[ev.key] = d; };
+    const onKey = (ev, d) => {
+      const key = ev.key.toLowerCase();
+      if (['arrowleft', 'arrowright'].includes(key) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) ev.preventDefault();
+      keys[key] = d;
+    };
     const kd = (ev) => onKey(ev, true), ku = (ev) => onKey(ev, false);
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     const onMove = (ev) => {
@@ -90,10 +94,13 @@ export function mountGame(container, game, onScore) {
     const sz = 16, cols = 20;
     let snake = [{ x: 10, y: 10 }], dir = { x: 1, y: 0 }, food = { x: 14, y: 10 }, score = 0, alive = true;
     const kd = (ev) => {
-      if ((ev.key === 'ArrowUp' || ev.key === 'w') && dir.y === 0) dir = { x: 0, y: -1 };
-      if ((ev.key === 'ArrowDown' || ev.key === 's') && dir.y === 0) dir = { x: 0, y: 1 };
-      if ((ev.key === 'ArrowLeft' || ev.key === 'a') && dir.x === 0) dir = { x: -1, y: 0 };
-      if ((ev.key === 'ArrowRight' || ev.key === 'd') && dir.x === 0) dir = { x: 1, y: 0 };
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+      const key = ev.key.toLowerCase();
+      if (key.startsWith('arrow')) ev.preventDefault();
+      if ((key === 'arrowup' || key === 'w') && dir.y === 0) dir = { x: 0, y: -1 };
+      if ((key === 'arrowdown' || key === 's') && dir.y === 0) dir = { x: 0, y: 1 };
+      if ((key === 'arrowleft' || key === 'a') && dir.x === 0) dir = { x: -1, y: 0 };
+      if ((key === 'arrowright' || key === 'd') && dir.x === 0) dir = { x: 1, y: 0 };
     };
     window.addEventListener('keydown', kd);
     const tc = document.createElement('div'); tc.className = 'touch-controls';
@@ -126,7 +133,16 @@ export function mountGame(container, game, onScore) {
   else if (e === 'PONG' || e === 'BREAKOUT') {
     const { c, ctx } = makeCanvas(400, 320);
     let px = 155, pw = cfg.paddleW || 90, bx = 200, by = 180, dx = (cfg.speed || 4.2) * 0.7, dy = -(cfg.speed || 4.2);
-    let score = 0, alive = true, bricks = [];
+    let score = 0, alive = true, bricks = [], keys = {};
+    const keyDown = (ev) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target?.tagName)) return;
+      const key = ev.key.toLowerCase();
+      if (['arrowleft', 'arrowright'].includes(key)) ev.preventDefault();
+      keys[key] = true;
+    };
+    const keyUp = (ev) => { keys[ev.key.toLowerCase()] = false; };
+    window.addEventListener('keydown', keyDown);
+    window.addEventListener('keyup', keyUp);
     if (e === 'BREAKOUT') {
       const rows = cfg.rows || 4, cols = cfg.cols || 7;
       for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
@@ -142,6 +158,8 @@ export function mountGame(container, game, onScore) {
     let raf;
     function loop() {
       if (!alive) return;
+      if (keys.arrowleft || keys.a) px = Math.max(0, px - 7);
+      if (keys.arrowright || keys.d) px = Math.min(c.width - pw, px + 7);
       bx += dx; by += dy;
       if (bx < 8 || bx > c.width - 8) dx = -dx;
       if (by < 8) dy = -dy;
@@ -161,7 +179,7 @@ export function mountGame(container, game, onScore) {
       raf = requestAnimationFrame(loop);
     }
     loop();
-    cleanup = () => { alive = false; cancelAnimationFrame(raf); };
+    cleanup = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); };
   }
 
   else if (e === 'CLICKER') {
