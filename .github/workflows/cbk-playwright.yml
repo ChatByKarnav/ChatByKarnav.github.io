@@ -3,7 +3,8 @@ name: ChatByKarnav Playwright tests
 on:
   pull_request:
     paths:
-      - 'index.html'\n      - 'pass/**'
+      - 'index.html'
+      - 'pass/**'
       - 'admin/**'
       - 'beta/**'
       - 'tests/**'
