@@ -148,3 +148,13 @@ canvas#gameCanvas {
 .ecosystem-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 210px; padding: 7px; display: grid; gap: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.3); z-index: 1000; }
 .ecosystem-menu a { display: block; padding: 10px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .85rem; }
 .ecosystem-menu a:hover, .ecosystem-menu a:focus-visible { background: var(--surface-2); outline: none; }
+
+.xp-shop-backdrop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:14px;background:rgba(4,3,12,.82);backdrop-filter:blur(7px)}
+.xp-shop-panel{width:min(100%,900px);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:20px}
+.xp-shop-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.xp-shop-heading h2{margin:0}
+.xp-shop-balance{font-weight:750;color:var(--accent-2)}.xp-shop-copy,.xp-convert p{color:var(--muted);font-size:.88rem;line-height:1.5}
+.xp-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.xp-reward-card{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.xp-reward-card small{color:var(--accent-2);font-weight:700}.xp-reward-card p{flex:1;margin:0;color:var(--muted);font-size:.82rem}
+.xp-convert{border-top:1px solid var(--border);padding-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.xp-convert h3{width:100%;margin:0}
+.xp-convert label{font-size:.85rem;font-weight:700}.xp-convert input{max-width:150px;padding:9px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);color:var(--text)}
